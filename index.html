@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unnamed CMMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Work+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: fixed navy sidebar (brand), red reserved for actions & brand, navy "data" ink for charts + sticky toolbar; content is a dense operational grid, detail opens in a right drawer. */
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#eef0f3; --line:#dde1e7; --line-strong:#c6ccd5;
+  --fg:#111a25; --muted:#5a6473; --faint:#8a93a0;
+  --accent:#cc1416; --accent-hover:#a80f11; --accent-ink:#ffffff; --accent-soft:#fbe7e7;
+  --data:#1e3d63; --data-soft:#e2e9f2;
+  --side-bg:#0b1c2f; --side-fg:#e8edf3; --side-muted:#8797aa; --side-hover:#13283f; --side-active:#1a3350;
+  --crit:#b4231b; --crit-soft:#fbe4e1; --high:#c4600b; --high-soft:#fcebdc; --med:#957500; --med-soft:#f6efcf;
+  --ok:#2c7f4a; --ok-soft:#ddf1e3; --info:#2f6bd0; --info-soft:#e1eafa; --hold:#6b5aa8; --hold-soft:#ebe7f7;
+  --av1:#dfe6ef; --av2:#e8dcc8; --av3:#d6dcef; --av4:#f0d9d9; --av5:#d8e7cf; --av-ink:#13202e;
+  --shadow:0 12px 40px rgba(11,28,47,.18);
+  --f-display:"Work Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Work Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a121c; --surface:#101b28; --surface-2:#162333; --line:#213043; --line-strong:#30435b;
+  --fg:#e6ebf1; --muted:#9aa7b7; --faint:#6c7a8c;
+  --accent:#e0393b; --accent-hover:#f05556; --accent-ink:#ffffff; --accent-soft:#3a1618;
+  --data:#8db2e2; --data-soft:#1a2c44;
+  --side-bg:#06101b; --side-fg:#dde5ee; --side-muted:#71839a; --side-hover:#0e1c2c; --side-active:#16293f;
+  --crit:#f27272; --crit-soft:#3a1c1c; --high:#f0964d; --high-soft:#3a2615; --med:#dcbc45; --med-soft:#332b10;
+  --ok:#5fc183; --ok-soft:#15301f; --info:#7ea6ec; --info-soft:#18243b; --hold:#a99aea; --hold-soft:#251f3c;
+  --av1:#1d2e44; --av2:#3b3222; --av3:#262f4a; --av4:#432427; --av5:#283a22; --av-ink:#e6ebf1;
+  --shadow:0 12px 40px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a121c; --surface:#101b28; --surface-2:#162333; --line:#213043; --line-strong:#30435b;
+  --fg:#e6ebf1; --muted:#9aa7b7; --faint:#6c7a8c;
+  --accent:#e0393b; --accent-hover:#f05556; --accent-ink:#ffffff; --accent-soft:#3a1618;
+  --data:#8db2e2; --data-soft:#1a2c44;
+  --side-bg:#06101b; --side-fg:#dde5ee; --side-muted:#71839a; --side-hover:#0e1c2c; --side-active:#16293f;
+  --crit:#f27272; --crit-soft:#3a1c1c; --high:#f0964d; --high-soft:#3a2615; --med:#dcbc45; --med-soft:#332b10;
+  --ok:#5fc183; --ok-soft:#15301f; --info:#7ea6ec; --info-soft:#18243b; --hold:#a99aea; --hold-soft:#251f3c;
+  --av1:#1d2e44; --av2:#3b3222; --av3:#262f4a; --av4:#432427; --av5:#283a22; --av-ink:#e6ebf1;
+  --shadow:0 12px 40px rgba(0,0,0,.5); color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:.92em;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+
+/* Shell */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--side-bg);color:var(--side-fg);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px;padding-left:max(12px,env(safe-area-inset-left,0px));gap:18px;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px}
+.brand-mark{width:30px;height:30px;border-radius:5px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink)}
+.brand-logo{display:block;width:36px;height:36px;border-radius:8px;flex:none}
+.brand-name{font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:-.01em;line-height:1.1}
+.brand-sub{font-size:11px;color:var(--side-muted);letter-spacing:.06em;text-transform:uppercase}
+.site-pick{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border:1px solid var(--side-active);border-radius:var(--r);background:transparent;color:var(--side-fg);text-align:left;cursor:pointer}
+.site-pick small{color:var(--side-muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--side-muted);padding:10px 10px 4px}
+.nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:5px;color:var(--side-fg);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--side-hover)}
+.nav a[aria-current="page"]{background:var(--side-active);box-shadow:inset 3px 0 0 var(--accent)}
+.nav a svg{opacity:.8}
+.nav .count{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--side-muted)}
+.nav .count.hot{color:var(--side-bg);background:var(--high);padding:0 6px;border-radius:9px;font-weight:500}
+.side-foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px;border-top:1px solid var(--side-active);padding-top:14px}
+.side-foot .who{min-width:0}
+.side-foot .who b{display:block;font-weight:500;font-size:13px}
+.side-foot .who span{font-size:11.5px;color:var(--side-muted)}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding-block:10px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.icon-btn.menu-btn{display:none}
+.search{position:relative;flex:1;max-width:460px}
+.search input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r)}
+.search input:focus{background:var(--surface);border-color:var(--accent);outline:none}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-family:var(--f-mono);font-size:11px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;max-height:360px;overflow:auto}
+.results button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:7px 8px;border:0;background:none;border-radius:4px;cursor:pointer}
+.results button:hover,.results button.sel{background:var(--surface-2)}
+.results .kind{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);width:62px;flex:none}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);cursor:pointer;position:relative;color:var(--muted)}
+.icon-btn:hover{color:var(--fg);border-color:var(--line-strong)}
+.dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--crit);border:2px solid var(--surface)}
+
+.content{padding-block:22px 48px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;max-width:1480px;width:100%}
+.page-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.page-head h1{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.1;margin:0;letter-spacing:-.015em;text-wrap:balance}
+.page-head p{margin:4px 0 0;color:var(--muted)}
+.page-head .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* Buttons & controls */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:var(--r);border:1px solid var(--line-strong);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--fg);background:var(--surface-2)}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label,.lbl{font-size:12px;font-weight:500;color:var(--muted)}
+.input,select.input,textarea.input{padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);width:100%}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.help{font-size:12px;color:var(--faint)}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--data-soft);color:var(--fg);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.chip b{font-family:var(--f-mono);font-weight:500;font-size:11.5px;color:var(--faint)}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.chip[aria-pressed="true"] b{color:var(--bg);opacity:.7}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar .grow{flex:1}
+.toolbar .input{width:auto}
+.switch{position:relative;width:36px;height:20px;flex:none;appearance:none;background:var(--line-strong);border-radius:999px;cursor:pointer;transition:background .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.switch:checked{background:var(--accent)}
+.switch:checked::after{transform:translateX(16px)}
+
+/* Panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.panel-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.panel-h h2{font-family:var(--f-display);font-weight:600;font-size:16px;margin:0;letter-spacing:-.005em}
+.panel-h .sub{color:var(--faint);font-size:12.5px}
+.panel-h .end{margin-left:auto}
+.panel-b{padding:14px 16px}
+.link{color:var(--accent);background:none;border:0;padding:0;cursor:pointer;font-weight:500;text-decoration:none;font-size:13px}
+.link:hover{text-decoration:underline}
+
+.grid{display:grid;gap:16px}
+.g-kpi{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g-dash{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* KPI */
+.kpi{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.kpi .k{font-size:12px;color:var(--muted);font-weight:500;display:flex;align-items:center;gap:6px}
+.kpi .v{font-family:var(--f-display);font-weight:600;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:16px;color:var(--muted);font-weight:500;margin-left:2px}
+.kpi .d{font-size:12px;color:var(--muted)}
+.up-bad{color:var(--crit)} .down-good,.up-good{color:var(--ok)}
+.kpi.alert{box-shadow:inset 0 3px 0 var(--crit)}
+.meter{height:6px;background:var(--surface-2);border-radius:3px;position:relative;overflow:visible}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--data);border-radius:3px}
+.meter .tgt{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:500;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr.click{cursor:pointer}
+.tbl tbody tr.click:hover td{background:var(--surface-2)}
+.tbl .r{text-align:right}
+.cell-title{font-weight:500;display:block}
+.cell-sub{font-size:12px;color:var(--muted)}
+.pill + .cell-sub{display:block;margin-top:3px}
+.nowrap{white-space:nowrap}
+
+/* Pills */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-open{background:var(--info-soft);color:var(--info)}
+.st-progress{background:var(--data-soft);color:var(--data)}
+.st-hold{background:var(--hold-soft);color:var(--hold)}
+.st-done{background:var(--ok-soft);color:var(--ok)}
+.as-running{background:var(--ok-soft);color:var(--ok)}
+.as-degraded{background:var(--med-soft);color:var(--med)}
+.as-down{background:var(--crit-soft);color:var(--crit)}
+.as-standby{background:var(--surface-2);color:var(--muted)}
+.prio{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.bars{display:inline-flex;gap:2px;align-items:flex-end;height:12px}
+.bars i{width:3px;background:var(--line-strong);border-radius:1px}
+.bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:7px}.bars i:nth-child(3){height:10px}.bars i:nth-child(4){height:12px}
+.p-critical{color:var(--crit)} .p-high{color:var(--high)} .p-medium{color:var(--med)} .p-low{color:var(--muted)}
+.p-critical .bars i{background:var(--crit)}
+.p-high .bars i:nth-child(-n+3){background:var(--high)}
+.p-medium .bars i:nth-child(-n+2){background:var(--med)}
+.p-low .bars i:nth-child(1){background:var(--muted)}
+.crit-badge{font-family:var(--f-mono);font-size:11.5px;font-weight:500;width:22px;height:22px;display:inline-grid;place-items:center;border-radius:4px;border:1px solid var(--line-strong)}
+.crit-A{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.crit-B{background:var(--surface-2)}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:4px;background:var(--surface-2);color:var(--muted);font-weight:500;white-space:nowrap}
+.overdue{color:var(--crit);font-weight:500}
+.avatar{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:600;color:var(--av-ink);flex:none;letter-spacing:.02em}
+.avatar.lg{width:40px;height:40px;font-size:14px}
+.av1{background:var(--av1)}.av2{background:var(--av2)}.av3{background:var(--av3)}.av4{background:var(--av4)}.av5{background:var(--av5)}
+.person{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.stack{display:flex}
+.stack .avatar{border:2px solid var(--surface);margin-left:-7px}
+.stack .avatar:first-child{margin-left:0}
+
+/* Lists */
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
+.li:last-child{border-bottom:0}
+.li:hover{background:var(--surface-2)}
+.li .grow{flex:1;min-width:0}
+.li .t{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stripe{width:3px;align-self:stretch;border-radius:2px;flex:none}
+.s-critical{background:var(--crit)}.s-high{background:var(--high)}.s-medium{background:var(--med)}.s-low{background:var(--line-strong)}
+.s-down{background:var(--crit)}.s-degraded{background:var(--med)}
+
+/* Charts */
+.chart svg{display:block;width:100%;height:auto}
+.c-grid{stroke:var(--line);stroke-width:1}
+.c-axis{fill:var(--faint);font-size:11px;font-family:var(--f-mono)}
+.c-a{stroke:var(--data);stroke-width:2.25;fill:none}
+.c-a-fill{fill:var(--data);opacity:.1}
+.c-b{stroke:var(--high);stroke-width:2;fill:none;stroke-dasharray:4 3}
+.c-dot-a{fill:var(--data);stroke:var(--surface);stroke-width:2}
+.c-dot-b{fill:var(--high);stroke:var(--surface);stroke-width:2}
+.c-lbl{fill:var(--fg);font-size:12px;font-family:var(--f-mono);font-weight:500}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.split i{display:block;height:100%}
+.hbar{display:grid;grid-template-columns:120px minmax(0,1fr) 54px;align-items:center;gap:10px;font-size:13px}
+.hbar .track{height:8px;background:var(--surface-2);border-radius:4px;position:relative}
+.hbar .track i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--data)}
+.hbar .track i.over{background:var(--high)}
+.hbar .track .cap{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--faint)}
+
+/* Board */
+.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--surface-2);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.col-h{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;font-weight:600;font-size:13px}
+.col-h .mono{color:var(--faint);font-weight:400}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;position:relative;overflow:hidden}
+.card:hover{border-color:var(--line-strong);box-shadow:0 2px 8px rgba(16,32,40,.08)}
+.card .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+
+/* Drawer & modal */
+.scrim{position:fixed;inset:0;background:rgba(10,18,22,.45);z-index:50}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);z-index:60;box-shadow:var(--shadow);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}
+.dr-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dr-h h2{font-family:var(--f-display);font-weight:600;font-size:22px;margin:2px 0 0;line-height:1.15;text-wrap:balance}
+.dr-h .close{margin-left:auto}
+.dr-b{padding:18px 20px;overflow:auto;display:flex;flex-direction:column;gap:20px;flex:1}
+.dr-f{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.kv div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.kv dt{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.kv dd{margin:0;font-weight:500}
+.sec-t{font-family:var(--f-display);font-weight:600;font-size:15px;margin:0 0 8px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.sec-t .faint{font-family:var(--f-body);font-weight:400;font-size:12.5px}
+.checklist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r)}
+.checklist label{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.checklist label:last-child{border-bottom:0}
+.checklist input{margin-top:3px;accent-color:var(--accent)}
+.checklist input:checked+span{color:var(--muted);text-decoration:line-through}
+.loto{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--crit);border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:6px}
+.timeline{display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--line);padding-left:14px;margin-left:4px}
+.timeline div{position:relative;font-size:13px}
+.timeline div::before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
+.timeline time{display:block;font-size:11.5px;color:var(--faint);font-family:var(--f-mono)}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 48px);background:var(--surface);border-radius:8px;z-index:60;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid .full{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:var(--r);z-index:80;box-shadow:var(--shadow);font-weight:500;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
+
+/* Locations */
+.loc-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.tree{padding:8px}
+.tree button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:6px 8px;border-radius:4px;cursor:pointer;text-align:left}
+.tree button:hover{background:var(--surface-2)}
+.tree button[aria-current="true"]{background:var(--accent-soft);font-weight:500}
+.tree .ct{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--faint)}
+.tree .kind-ico{color:var(--faint)}
+
+/* Inventory stock gauge */
+.gauge{width:130px;height:8px;background:var(--surface-2);border-radius:4px;position:relative}
+.gauge i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--data)}
+.gauge i.low{background:var(--high)} .gauge i.out{background:var(--crit)}
+.gauge .min{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--fg)}
+
+/* Projects */
+.proj{padding:16px;display:flex;flex-direction:column;gap:12px}
+.proj h3{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;line-height:1.2}
+.prog{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--data)}
+.ph-ok{background:var(--ok-soft);color:var(--ok)} .ph-risk{background:var(--med-soft);color:var(--med)} .ph-over{background:var(--crit-soft);color:var(--crit)}
+.gantt{min-width:760px}
+.g-row{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:44px}
+.g-row:last-child{border-bottom:0}
+.g-name{padding:8px 16px;font-weight:500;font-size:13px}
+.g-track{position:relative;height:44px}
+.g-bar{position:absolute;top:12px;height:20px;border-radius:4px;background:var(--data-soft);border:1px solid var(--data);overflow:hidden}
+.g-bar i{display:block;height:100%;background:var(--data);opacity:.6}
+.g-month{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.g-head .g-track{height:30px}
+.g-head span{position:absolute;top:8px;font-size:11px;font-family:var(--f-mono);color:var(--faint);padding-left:6px}
+.g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--crit);z-index:2}
+
+/* People */
+.team-card{padding:16px;display:flex;flex-direction:column;gap:12px}
+.team-card h3{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0}
+.stat-row{display:flex;gap:20px;flex-wrap:wrap}
+.stat-row div{display:flex;flex-direction:column}
+.stat-row b{font-family:var(--f-display);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat-row span{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+
+/* Admin */
+.admin{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;align-items:start}
+.subnav{display:flex;flex-direction:column;gap:2px;padding:8px}
+.subnav button{text-align:left;padding:8px 10px;border-radius:4px;border:0;background:none;cursor:pointer;font-weight:500;color:var(--muted)}
+.subnav button:hover{background:var(--surface-2);color:var(--fg)}
+.subnav button[aria-current="true"]{background:var(--accent-soft);color:var(--fg)}
+.set-sec{padding:18px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px}
+.set-sec:last-child{border-bottom:0}
+.set-sec h3{margin:0;font-size:14px;font-weight:600}
+.set-sec p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+.set-row{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.set-row:last-child{border-bottom:0}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+.perm td,.perm th{text-align:center}
+.perm td:first-child,.perm th:first-child{text-align:left}
+.perm input{accent-color:var(--accent)}
+.integ{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.integ:last-child{border-bottom:0}
+.integ .ico{width:36px;height:36px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center;font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--muted);flex:none}
+
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+
+@media (max-width:1180px){
+  .g-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g-dash{grid-template-columns:minmax(0,1fr)}
+  .g-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set-sec{grid-template-columns:minmax(0,1fr);gap:12px}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:0;bottom:0;height:auto;width:260px;transform:translateX(-100%);transition:transform .2s;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .side.open{transform:none;box-shadow:var(--shadow)}
+  .icon-btn.menu-btn{display:grid}
+  .loc-layout,.admin{grid-template-columns:minmax(0,1fr)}
+  .subnav{flex-direction:row;overflow-x:auto}
+  .subnav button{white-space:nowrap}
+  .search kbd{display:none}
+}
+@media (max-width:640px){
+  .top{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .content{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .g-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-3,.g-2,.form-grid,.kv{grid-template-columns:minmax(0,1fr)}
+  .top .btn .lbl-long{display:none}
+  .hide-sm{display:none}
+  .page-head h1{font-size:24px}
+  .hbar{grid-template-columns:96px minmax(0,1fr) 48px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <img class="brand-logo" src="data:image/png;base64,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" alt="" width="36" height="36">
+      <div><div class="brand-name">Unnamed CMMS</div><div class="brand-sub">Maintenance</div></div>
+    </div>
+    <button class="site-pick" type="button" data-toast="Site switching isn't wired up in this prototype"><small>Site</small><span>Riverside Plant ▾</span></button>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <span class="avatar av1">DO</span>
+      <div class="who"><b>Dana Okafor</b><span>Maintenance Manager</span></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open navigation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3"/></svg>
+        <input id="gsearch" type="search" placeholder="Search work orders, assets, parts…" autocomplete="off" aria-label="Search">
+        <kbd>/</kbd>
+        <div class="results" id="gresults" hidden></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" type="button" aria-label="Notifications" data-toast="3 new: WO-24829 assigned to Grace Lin · PT-10230 out of stock · Boiler B-1 permit approved"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot"></span></button>
+        <button class="btn primary" type="button" data-action="new-wo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="lbl-long">New work order</span></button>
+      </div>
+    </header>
+    <main class="content" id="view"></main>
+  </div>
+</div>
+<div id="overlay"></div>
+<div id="toastHost"></div>
+
+<script>
+(function(){
+const TODAY = new Date('2026-11-29T09:00:00');
+const ICONS = {
+  dashboard:'M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 9h8V3h-8z',
+  'work-orders':'M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8.5 11h7M8.5 15h5',
+  assets:'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
+  locations:'M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  inventory:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v6M15 9v6M9 15v6',
+  projects:'M3 4v16h18M7 8h7M10 12h8M7 16h5',
+  people:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6',
+  admin:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
+  site:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',
+  bldg:'M4 21V3h10v18M14 9h6v12M7 7h4M7 11h4M7 15h4',
+  area:'M4 4h16v16H4zM4 12h16M12 4v16',
+  x:'M6 6l12 12M18 6L6 18', plus:'M12 5v14M5 12h14'
+};
+const ico=(n,s=18,w=1.9)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Sample data ---------- */
+const teams=[
+ {id:'t1',name:'Mechanical',craft:'Millwright · Pumps · Gearboxes',lead:'u2',shift:'Days + on-call'},
+ {id:'t2',name:'Electrical & Controls',craft:'High voltage · PLC · Drives',lead:'u5',shift:'Days'},
+ {id:'t3',name:'Facilities',craft:'HVAC · Building · Life safety',lead:'u7',shift:'Days'},
+ {id:'t4',name:'Refrigeration',craft:'Ammonia · Cold storage',lead:'u9',shift:'24/7 rotation'},
+ {id:'t5',name:'Fleet',craft:'Forklifts · Yard trucks',lead:'u10',shift:'Days'}
+];
+const users=[
+ {id:'u1',name:'Dana Okafor',title:'Maintenance Manager',role:'Admin',team:null,email:'d.okafor@northgatefoods.example',status:'Active',last:'Now'},
+ {id:'u2',name:'Marcus Bell',title:'Mechanical Lead',role:'Manager',team:'t1',email:'m.bell@northgatefoods.example',status:'Active',last:'12 min ago'},
+ {id:'u3',name:'Priya Raman',title:'Reliability Engineer',role:'Planner',team:'t1',email:'p.raman@northgatefoods.example',status:'Active',last:'1 h ago'},
+ {id:'u4',name:'Tomás Herrera',title:'Millwright',role:'Technician',team:'t1',email:'t.herrera@northgatefoods.example',status:'Active',last:'4 min ago'},
+ {id:'u5',name:'Aisha Nwosu',title:'Electrician, Lead',role:'Manager',team:'t2',email:'a.nwosu@northgatefoods.example',status:'Active',last:'30 min ago'},
+ {id:'u6',name:'Ken Watanabe',title:'Controls Technician',role:'Technician',team:'t2',email:'k.watanabe@northgatefoods.example',status:'Active',last:'Yesterday'},
+ {id:'u7',name:'Lena Fischer',title:'Facilities Lead',role:'Manager',team:'t3',email:'l.fischer@northgatefoods.example',status:'Active',last:'2 h ago'},
+ {id:'u8',name:'Jordan Pike',title:'HVAC Technician',role:'Technician',team:'t3',email:'j.pike@northgatefoods.example',status:'Active',last:'18 min ago'},
+ {id:'u9',name:'Sam Delgado',title:'Refrigeration Operator',role:'Manager',team:'t4',email:'s.delgado@northgatefoods.example',status:'Active',last:'6 min ago'},
+ {id:'u10',name:'Grace Lin',title:'Fleet Mechanic',role:'Technician',team:'t5',email:'g.lin@northgatefoods.example',status:'Active',last:'1 h ago'},
+ {id:'u11',name:'Owen Brooks',title:'Planner / Scheduler',role:'Planner',team:null,email:'o.brooks@northgatefoods.example',status:'Active',last:'3 h ago'},
+ {id:'u12',name:'Rita Mensah',title:'Storeroom Coordinator',role:'Technician',team:null,email:'r.mensah@northgatefoods.example',status:'Active',last:'Yesterday'},
+ {id:'u13',name:'Ravi Patel',title:'Ridgeline Boiler Services',role:'Contractor',team:null,email:'ravi@ridgelineboiler.example',status:'Active',last:'Today 07:40'},
+ {id:'u14',name:'Hannah Cole',title:'Production Supervisor',role:'Requester',team:null,email:'h.cole@northgatefoods.example',status:'Invited',last:'—'}
+];
+const locations=[
+ {id:'L1',name:'Riverside Plant',kind:'site',parent:null,addr:'4100 Riverside Pkwy, Columbus, OH'},
+ {id:'L2',name:'Building A · Production',kind:'bldg',parent:'L1'},
+ {id:'L3',name:'Line 1 · Bottling',kind:'area',parent:'L2'},
+ {id:'L4',name:'Line 2 · Canning',kind:'area',parent:'L2'},
+ {id:'L5',name:'Mix Room',kind:'area',parent:'L2'},
+ {id:'L6',name:'Building B · Utilities',kind:'bldg',parent:'L1'},
+ {id:'L7',name:'Boiler Room',kind:'area',parent:'L6'},
+ {id:'L8',name:'Compressor Room',kind:'area',parent:'L6'},
+ {id:'L9',name:'Engine Room (NH₃)',kind:'area',parent:'L6'},
+ {id:'L10',name:'Warehouse & Shipping',kind:'bldg',parent:'L1'},
+ {id:'L11',name:'Dock Doors 1–8',kind:'area',parent:'L10'},
+ {id:'L12',name:'Storeroom',kind:'area',parent:'L10'},
+ {id:'L13',name:'Fleet Yard',kind:'area',parent:'L1'},
+ {id:'L14',name:'Eastport Distribution Center',kind:'site',parent:null,addr:'88 Harbor Rd, Toledo, OH'},
+ {id:'L15',name:'Cold Storage',kind:'area',parent:'L14'},
+ {id:'L16',name:'Office & Breakroom',kind:'area',parent:'L14'}
+];
+const assets=[
+ {id:'A-1001',name:'Rotary Filler RF-40',cat:'Filling',loc:'L3',crit:'A',status:'Running',make:'Kessler RF-40',serial:'KF40-18822',installed:'2019-03-11',meter:18420,unit:'h',lastPM:'2026-10-28',nextPM:'2026-11-27',mtbf:412},
+ {id:'A-1002',name:'Capper CH-24',cat:'Filling',loc:'L3',crit:'B',status:'Degraded',make:'Arvo CH-24',serial:'AV24-0931',installed:'2019-03-11',meter:17960,unit:'h',lastPM:'2026-11-05',nextPM:'2026-12-05',mtbf:236},
+ {id:'A-1003',name:'Case Packer CP-12',cat:'Packaging',loc:'L3',crit:'B',status:'Running',make:'Lindqvist CP-12',serial:'LQ-77120',installed:'2020-07-02',meter:14110,unit:'h',lastPM:'2026-11-12',nextPM:'2026-12-12',mtbf:520},
+ {id:'A-1004',name:'Can Seamer S-6',cat:'Filling',loc:'L4',crit:'A',status:'Down',make:'Harrow 6-head',serial:'HW6-2210',installed:'2017-05-20',meter:31880,unit:'h',lastPM:'2026-11-21',nextPM:'2026-11-28',mtbf:188},
+ {id:'A-1005',name:'Spiral Conveyor SC-2',cat:'Conveying',loc:'L4',crit:'B',status:'Running',make:'Torsa SP-500',serial:'TS-5051',installed:'2018-09-14',meter:24400,unit:'h',lastPM:'2026-10-30',nextPM:'2026-12-30',mtbf:960},
+ {id:'A-1006',name:'Pallet Wrapper PW-1',cat:'Packaging',loc:'L11',crit:'C',status:'Running',make:'Strand R-200',serial:'SR2-4412',installed:'2021-01-08',meter:8820,unit:'h',lastPM:'2026-11-18',nextPM:'2027-02-18',mtbf:1340},
+ {id:'A-1007',name:'Batch Mixer MX-3',cat:'Process',loc:'L5',crit:'A',status:'Running',make:'Volden 5000 L',serial:'VD5-0303',installed:'2016-11-30',meter:29010,unit:'h',lastPM:'2026-11-02',nextPM:'2026-12-02',mtbf:640},
+ {id:'A-2001',name:'Steam Boiler B-1',cat:'Utilities',loc:'L7',crit:'A',status:'Standby',make:'Fireline 350 HP',serial:'FL350-118',installed:'2012-06-04',meter:61200,unit:'h',lastPM:'2026-11-23',nextPM:'2027-11-23',mtbf:2200},
+ {id:'A-2002',name:'Air Compressor AC-1 (75 kW)',cat:'Utilities',loc:'L8',crit:'A',status:'Running',make:'Corvane RS-75',serial:'CV75-6631',installed:'2018-02-19',meter:39550,unit:'h',lastPM:'2026-09-02',nextPM:'2026-12-02',mtbf:1480},
+ {id:'A-2003',name:'Air Compressor AC-2 (55 kW)',cat:'Utilities',loc:'L8',crit:'B',status:'Running',make:'Corvane RS-55',serial:'CV55-6640',installed:'2018-02-19',meter:22180,unit:'h',lastPM:'2026-09-02',nextPM:'2026-12-02',mtbf:1720},
+ {id:'A-2004',name:'NH₃ Screw Compressor C-1',cat:'Refrigeration',loc:'L9',crit:'A',status:'Running',make:'Polarion SC-300',serial:'PL300-0072',installed:'2015-04-27',meter:71340,unit:'h',lastPM:'2026-11-10',nextPM:'2026-12-10',mtbf:1890},
+ {id:'A-2005',name:'Condenser Water Pump P-104',cat:'Utilities',loc:'L6',crit:'B',status:'Degraded',make:'Marlow 4x3-10',serial:'MW-10422',installed:'2014-08-12',meter:52300,unit:'h',lastPM:'2026-08-20',nextPM:'2026-11-20',mtbf:870},
+ {id:'A-3001',name:'Rooftop Unit RTU-3',cat:'HVAC',loc:'L2',crit:'C',status:'Running',make:'Aerix 25 ton',serial:'AX25-3301',installed:'2015-05-15',meter:0,unit:'',lastPM:'2026-08-30',nextPM:'2026-11-30',mtbf:2100},
+ {id:'A-3002',name:'Dock Leveler D-4',cat:'Building',loc:'L11',crit:'C',status:'Down',make:'Bayline HD-7',serial:'BL7-0404',installed:'2013-10-01',meter:0,unit:'',lastPM:'2026-06-15',nextPM:'2026-12-15',mtbf:3100},
+ {id:'A-4001',name:'Forklift FL-07',cat:'Fleet',loc:'L13',crit:'B',status:'Running',make:'Tamura 3.0 t LPG',serial:'TM30-77801',installed:'2021-04-12',meter:6212,unit:'h',lastPM:'2026-10-14',nextPM:'2026-12-03',mtbf:610},
+ {id:'A-4002',name:'Forklift FL-09',cat:'Fleet',loc:'L13',crit:'B',status:'Running',make:'Tamura 2.5 t Electric',serial:'TM25-80114',installed:'2022-08-29',meter:4104,unit:'h',lastPM:'2026-11-03',nextPM:'2027-01-03',mtbf:790},
+ {id:'A-5001',name:'Blast Freezer Evaporator EV-2',cat:'Refrigeration',loc:'L15',crit:'A',status:'Running',make:'Polarion EVF-8',serial:'PLE8-2290',installed:'2020-02-03',meter:0,unit:'',lastPM:'2026-11-01',nextPM:'2026-12-01',mtbf:1150}
+];
+let wos=[
+ {id:'WO-24817',title:'Seamer head 3 producing false seams',asset:'A-1004',loc:'L4',pri:'Critical',status:'In progress',type:'Corrective',who:'u4',due:'2026-11-29',est:6,created:'2026-11-28',failure:'Seal defect / misadjustment',proj:null},
+ {id:'WO-24829',title:'Brake inspection after near-miss at Dock 3',asset:'A-4002',loc:'L13',pri:'Critical',status:'Open',type:'Safety',who:'u10',due:'2026-11-29',est:1.5,created:'2026-11-29',proj:null},
+ {id:'WO-24818',title:'Replace worn capper chuck inserts',asset:'A-1002',loc:'L3',pri:'High',status:'Open',type:'Corrective',who:'u2',due:'2026-11-30',est:3,created:'2026-11-27',proj:null},
+ {id:'WO-24805',title:'Monthly PM: filler lubrication & inspection',asset:'A-1001',loc:'L3',pri:'Medium',status:'Open',type:'Preventive',who:'u4',due:'2026-11-27',est:2.5,created:'2026-11-20',proj:null},
+ {id:'WO-24824',title:'Weekly PM: seamer lubrication',asset:'A-1004',loc:'L4',pri:'Medium',status:'Open',type:'Preventive',who:'u4',due:'2026-11-28',est:1,created:'2026-11-21',proj:null},
+ {id:'WO-24790',title:'Annual internal inspection & hydro test',asset:'A-2001',loc:'L7',pri:'High',status:'In progress',type:'Inspection',who:'u13',due:'2026-12-04',est:24,created:'2026-11-10',proj:'P2'},
+ {id:'WO-24811',title:'Bearing noise, vibration at 7.1 mm/s',asset:'A-2005',loc:'L6',pri:'High',status:'Open',type:'Corrective',who:'u2',due:'2026-12-01',est:5,created:'2026-11-26',proj:null},
+ {id:'WO-24799',title:'Hydraulic hose leak on lift cylinder',asset:'A-3002',loc:'L11',pri:'Medium',status:'On hold',hold:'Waiting on parts',type:'Corrective',who:'u7',due:'2026-11-26',est:2,created:'2026-11-19',proj:null},
+ {id:'WO-24786',title:'Agitator mechanical seal replacement',asset:'A-1007',loc:'L5',pri:'High',status:'On hold',hold:'Needs planned downtime',type:'Corrective',who:'u4',due:'2026-11-25',est:8,created:'2026-11-14',proj:null},
+ {id:'WO-24820',title:'Quarterly PM: compressor service (4,000 h)',asset:'A-2002',loc:'L8',pri:'Medium',status:'Open',type:'Preventive',who:'u2',due:'2026-12-02',est:4,created:'2026-11-25',proj:null},
+ {id:'WO-24823',title:'Ammonia detector bump test, Engine Room',asset:'A-2004',loc:'L9',pri:'High',status:'Open',type:'Safety',who:'u9',due:'2026-11-30',est:1,created:'2026-11-23',proj:null},
+ {id:'WO-24828',title:'Defrost cycle not completing',asset:'A-5001',loc:'L15',pri:'High',status:'Open',type:'Corrective',who:'u9',due:'2026-11-30',est:3,created:'2026-11-28',proj:null},
+ {id:'WO-24821',title:'250-hour service',asset:'A-4001',loc:'L13',pri:'Low',status:'Open',type:'Preventive',who:'u10',due:'2026-12-03',est:2,created:'2026-11-26',proj:null},
+ {id:'WO-24812',title:'Filter change & belt tension check',asset:'A-3001',loc:'L2',pri:'Low',status:'In progress',type:'Preventive',who:'u8',due:'2026-11-30',est:1.5,created:'2026-11-23',proj:null},
+ {id:'WO-24795',title:'Install VFD on SC-2 drive motor',asset:'A-1005',loc:'L4',pri:'Medium',status:'In progress',type:'Project',who:'u5',due:'2026-12-10',est:16,created:'2026-11-02',proj:'P1'},
+ {id:'WO-24826',title:'Emergency lighting monthly test, Building A',asset:null,loc:'L2',pri:'Low',status:'Open',type:'Safety',who:'u7',due:'2026-12-01',est:1,created:'2026-11-24',proj:null},
+ {id:'WO-24830',title:'Thermographic survey, MCC-2 panel',asset:null,loc:'L6',pri:'Medium',status:'Open',type:'Inspection',who:'u5',due:'2026-12-07',est:3,created:'2026-11-27',proj:null},
+ {id:'WO-24814',title:'LED high-bay replacement, aisles 1–6',asset:null,loc:'L10',pri:'Low',status:'In progress',type:'Project',who:'u8',due:'2026-12-12',est:12,created:'2026-11-09',proj:'P3'},
+ {id:'WO-24808',title:'Oil analysis sample, compressor C-1',asset:'A-2004',loc:'L9',pri:'Medium',status:'Done',type:'Inspection',who:'u9',due:'2026-11-26',est:0.5,created:'2026-11-19',proj:null,closed:'2026-11-25'},
+ {id:'WO-24801',title:'Glue system nozzle faults',asset:'A-1003',loc:'L3',pri:'Medium',status:'Done',type:'Corrective',who:'u6',due:'2026-11-24',est:2,created:'2026-11-21',proj:null,closed:'2026-11-23'},
+ {id:'WO-24803',title:'Film carriage alignment',asset:'A-1006',loc:'L11',pri:'Low',status:'Done',type:'Corrective',who:'u7',due:'2026-11-27',est:1,created:'2026-11-20',proj:null,closed:'2026-11-26'},
+ {id:'WO-24797',title:'Capper torque calibration',asset:'A-1002',loc:'L3',pri:'Medium',status:'Done',type:'Preventive',who:'u6',due:'2026-11-22',est:1.5,created:'2026-11-15',proj:null,closed:'2026-11-22'}
+];
+const parts=[
+ {sku:'PT-10021',name:'Ball bearing 6205-2RS',bin:'A-03-2',on:14,min:10,max:40,uom:'ea',cost:8.4,vendor:'Midwest Bearing Supply',assets:['A-2005','A-1005']},
+ {sku:'PT-10044',name:'Mechanical seal, 1.875" Type 21',bin:'B-01-4',on:1,min:2,max:6,uom:'ea',cost:312,vendor:'Fluidtech Seals',assets:['A-1007']},
+ {sku:'PT-10102',name:'V-belt B54',bin:'A-07-1',on:6,min:4,max:12,uom:'ea',cost:14.75,vendor:'Midwest Bearing Supply',assets:['A-3001']},
+ {sku:'PT-10230',name:'Hydraulic hose ½" × 36", 2-wire',bin:'C-02-3',on:0,min:2,max:6,uom:'ea',cost:46.2,vendor:'Lakeshore Hydraulics',assets:['A-3002']},
+ {sku:'PT-10311',name:'Compressor air filter element',bin:'B-04-2',on:3,min:2,max:8,uom:'ea',cost:88,vendor:'Corvane Parts',assets:['A-2002','A-2003']},
+ {sku:'PT-10318',name:'Synthetic compressor oil, 20 L',bin:'D-01-1',on:2,min:3,max:8,uom:'pail',cost:265,vendor:'Corvane Parts',assets:['A-2002','A-2003']},
+ {sku:'PT-10412',name:'Capper chuck insert, 38 mm',bin:'A-11-3',on:8,min:12,max:48,uom:'ea',cost:21.5,vendor:'Arvo Packaging',assets:['A-1002']},
+ {sku:'PT-10415',name:'Seamer roll, 1st operation',bin:'A-11-5',on:2,min:2,max:6,uom:'ea',cost:640,vendor:'Harrow Machinery',assets:['A-1004']},
+ {sku:'PT-10502',name:'Food-grade grease NLGI 2 (H1)',bin:'D-02-4',on:36,min:24,max:96,uom:'cart',cost:7.9,vendor:'Clearline Lubricants',assets:['A-1001','A-1004','A-1007']},
+ {sku:'PT-10620',name:'Pleated filter 20×25×2 MERV 13',bin:'E-01-1',on:48,min:24,max:96,uom:'ea',cost:6.35,vendor:'AirSource',assets:['A-3001']},
+ {sku:'PT-10701',name:'Forklift brake shoe set',bin:'F-02-2',on:2,min:2,max:6,uom:'set',cost:58,vendor:'Tamura Dealer Network',assets:['A-4001','A-4002']},
+ {sku:'PT-10733',name:'LED high-bay fixture, 150 W',bin:'E-05-1',on:22,min:0,max:60,uom:'ea',cost:129,vendor:'Brightway Electric',assets:[]},
+ {sku:'PT-10804',name:'NH₃ calibration gas, 100 ppm',bin:'D-05-2',on:1,min:2,max:4,uom:'cyl',cost:175,vendor:'Polarion Service',assets:['A-2004']},
+ {sku:'PT-10850',name:'Contactor 3P 40 A, 24 VDC coil',bin:'B-06-1',on:5,min:3,max:10,uom:'ea',cost:96,vendor:'Brightway Electric',assets:['A-1005','A-1003']}
+];
+const projects=[
+ {id:'P1',name:'Line 2 VFD retrofit',owner:'u5',start:'2026-10-05',end:'2026-12-18',budget:84000,spent:51300,progress:62,health:'On track',desc:'Replace across-the-line starters on SC-2 and seamer infeed with variable frequency drives to cut motor energy and soften starts.'},
+ {id:'P2',name:'Boiler B-1 annual shutdown',owner:'u2',start:'2026-11-23',end:'2026-12-06',budget:38500,spent:21900,progress:45,health:'At risk',desc:'Jurisdictional internal inspection, hydrostatic test, refractory repair. Plant runs on B-2 rental boiler until return to service.'},
+ {id:'P3',name:'Warehouse LED conversion',owner:'u7',start:'2026-09-14',end:'2027-01-15',budget:46200,spent:30100,progress:71,health:'On track',desc:'Replace 184 metal-halide high-bays with 150 W LED fixtures and occupancy sensors. Utility rebate filed.'},
+ {id:'P4',name:'Ammonia PSM compliance audit',owner:'u9',start:'2026-11-02',end:'2027-02-26',budget:12000,spent:2400,progress:18,health:'On track',desc:'Three-year process safety management compliance audit: P&IDs, relief valve records, mechanical integrity inspections.'},
+ {id:'P5',name:'Asset tagging & criticality review',owner:'u3',start:'2026-08-03',end:'2026-12-11',budget:9500,spent:9850,progress:88,health:'Over budget',desc:'Tag every maintainable asset with QR labels and rank criticality A/B/C using the plant risk matrix.'}
+];
+
+/* ---------- Helpers ---------- */
+const U=id=>users.find(u=>u.id===id);
+const A=id=>assets.find(a=>a.id===id);
+const L=id=>locations.find(l=>l.id===id);
+const T=id=>teams.find(t=>t.id===id);
+const initials=n=>n.split(' ').map(p=>p[0]).slice(0,2).join('');
+const avc=id=>'av'+((parseInt(String(id).replace(/\D/g,''),10)||0)%5+1);
+const avatar=(id,cls='')=>{const u=U(id);return u?`<span class="avatar ${avc(id)} ${cls}" title="${esc(u.name)}">${esc(initials(u.name))}</span>`:'';};
+const person=id=>{const u=U(id);return u?`<span class="person">${avatar(id)}<span>${esc(u.name)}</span></span>`:'<span class="faint">Unassigned</span>';};
+const d=s=>new Date(s+'T12:00:00');
+const fmtD=s=>d(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fmtDY=s=>d(s).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const days=s=>Math.round((d(s)-new Date('2026-11-29T12:00:00'))/864e5);
+const isOverdue=w=>w.status!=='Done'&&days(w.due)<0;
+const dueLabel=w=>{const n=days(w.due);if(w.status==='Done')return `<span class="muted">Closed ${fmtD(w.closed||w.due)}</span>`;if(n<0)return `<span class="overdue">${-n}d overdue</span>`;if(n===0)return `<span class="overdue">Today</span>`;if(n===1)return 'Tomorrow';return fmtD(w.due);};
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const stCls={'Open':'st-open','In progress':'st-progress','On hold':'st-hold','Done':'st-done'};
+const asCls={'Running':'as-running','Degraded':'as-degraded','Down':'as-down','Standby':'as-standby'};
+const status=s=>`<span class="pill ${stCls[s]}">${s}</span>`;
+const astatus=s=>`<span class="pill ${asCls[s]}">${s}</span>`;
+const prio=p=>`<span class="prio p-${p.toLowerCase()}"><span class="bars"><i></i><i></i><i></i><i></i></span>${p}</span>`;
+const locPath=id=>{const out=[];let l=L(id);while(l){out.unshift(l.name);l=L(l.parent);}return out;};
+const locShort=id=>{const p=locPath(id);return p.slice(-2).join(' › ');};
+const descendants=id=>{const out=[id];locations.filter(l=>l.parent===id).forEach(c=>out.push(...descendants(c.id)));return out;};
+const openWos=()=>wos.filter(w=>w.status!=='Done');
+const PRI_ORDER={Critical:0,High:1,Medium:2,Low:3};
+
+/* ---------- State ---------- */
+const VIEWS=[
+ ['dashboard','Dashboard'],['work-orders','Work orders'],['assets','Assets'],['locations','Locations'],
+ ['inventory','Inventory'],['projects','Projects'],['people','Users & teams'],['admin','Admin settings']
+];
+const state={view:'dashboard',wo:{status:'Active',q:'',pri:'all',type:'all',mode:'table'},asset:{q:'',crit:'all',status:'all'},loc:'L1',inv:{low:false,q:''},people:'teams',adminTab:'general',checks:{}};
+try{const m=localStorage.getItem('wl-wo-mode');if(m)state.wo.mode=m;}catch(e){}
+
+/* ---------- Nav ---------- */
+function renderNav(){
+  const ow=openWos().length, od=wos.filter(isOverdue).length, low=parts.filter(p=>p.on<p.min).length;
+  const counts={'work-orders':`<span class="count">${ow}</span>`,'inventory':low?`<span class="count hot">${low}</span>`:'',assets:`<span class="count">${assets.length}</span>`};
+  const groups=[['Operate',['dashboard','work-orders','assets','locations','inventory','projects']],['Organization',['people','admin']]];
+  document.getElementById('nav').innerHTML=groups.map(([g,ids])=>`<div class="nav-label">${g}</div>`+ids.map(id=>{const v=VIEWS.find(x=>x[0]===id);return `<a href="#${id}" ${state.view===id?'aria-current="page"':''}>${ico(id)}<span>${v[1]}</span>${counts[id]||''}</a>`;}).join('')).join('');
+}
+
+/* ---------- Charts ---------- */
+function trendChart(){
+  const created=[38,42,35,40,44,39,46,41,37,43,48,45], closed=[36,40,37,38,41,40,42,43,39,41,44,42];
+  const weeks=['W37','W38','W39','W40','W41','W42','W43','W44','W45','W46','W47','W48'];
+  const W=640,H=220,pl=34,pr=40,pt=14,pb=26,max=50,min=30;
+  const x=i=>pl+i*(W-pl-pr)/(weeks.length-1), y=v=>pt+(1-(v-min)/(max-min))*(H-pt-pb);
+  const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+  let g='';
+  [30,35,40,45,50].forEach(v=>{g+=`<line class="c-grid" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text class="c-axis" x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;});
+  weeks.forEach((w,i)=>{if(i%2===1||i===weeks.length-1)g+=`<text class="c-axis" x="${x(i)}" y="${H-6}" text-anchor="middle">${w}</text>`;});
+  const area=path(created)+` L${x(11)} ${y(min)} L${x(0)} ${y(min)} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Work orders created versus closed per week, weeks 37 to 48">${g}
+   <path class="c-a-fill" d="${area}"/><path class="c-a" d="${path(created)}"/><path class="c-b" d="${path(closed)}"/>
+   <circle class="c-dot-a" cx="${x(11)}" cy="${y(45)}" r="4.5"/><circle class="c-dot-b" cx="${x(11)}" cy="${y(42)}" r="4"/>
+   <text class="c-lbl" x="${x(11)+9}" y="${y(45)}">45</text><text class="c-lbl" x="${x(11)+9}" y="${y(42)+12}">42</text></svg>`;
+}
+
+/* ---------- Views ---------- */
+const V={};
+
+V.dashboard=()=>{
+  const open=openWos(), overdue=wos.filter(isOverdue), down=assets.filter(a=>a.status==='Down'||a.status==='Degraded');
+  const backlog=open.reduce((s,w)=>s+w.est,0);
+  const attention=open.filter(w=>isOverdue(w)||w.pri==='Critical').sort((a,b)=>PRI_ORDER[a.pri]-PRI_ORDER[b.pri]||days(a.due)-days(b.due));
+  const pms=assets.filter(a=>{const n=days(a.nextPM);return n>=0&&n<=7;}).sort((a,b)=>days(a.nextPM)-days(b.nextPM));
+  const low=parts.filter(p=>p.on<=p.min&&p.min>0).sort((a,b)=>a.on/a.min-b.on/b.min);
+  const techs=['u4','u2','u9','u5','u7','u10','u8'].map(id=>({id,h:open.filter(w=>w.who===id).reduce((s,w)=>s+w.est,0)}));
+  const typeMix={Preventive:0,Corrective:0,Inspection:0,Safety:0,Project:0};open.forEach(w=>typeMix[w.type]++);
+  const typeColor={Preventive:'var(--data)',Corrective:'var(--high)',Inspection:'var(--info)',Safety:'var(--crit)',Project:'var(--hold)'};
+  return `
+  <div class="page-head"><div><h1>Riverside Plant overview</h1><p>Sunday, November 29 · Day shift · 7 technicians on site</p></div>
+   <div class="actions"><div class="seg" role="group" aria-label="Period"><button aria-pressed="false" data-toast="Showing last 7 days">7 d</button><button aria-pressed="true">30 d</button><button aria-pressed="false" data-toast="Showing last 90 days">90 d</button></div></div></div>
+  <div class="grid g-kpi">
+   <div class="panel kpi"><span class="k">Open work orders</span><span class="v">${open.length}</span><span class="d"><span class="up-bad">▲ 3</span> vs last week · ${backlog} h backlog</span></div>
+   <div class="panel kpi alert"><span class="k">Overdue</span><span class="v">${overdue.length}</span><span class="d">${overdue.filter(w=>w.type==='Preventive').length} preventive · ${overdue.filter(w=>w.type!=='Preventive').length} corrective</span></div>
+   <div class="panel kpi"><span class="k">PM compliance</span><span class="v">91.4<small>%</small></span><div class="meter" title="Target 95%"><i style="width:91.4%"></i><span class="tgt" style="left:95%"></span></div><span class="d">Target 95% · 10-day window</span></div>
+   <div class="panel kpi"><span class="k">Mean time to repair</span><span class="v">3.2<small>h</small></span><span class="d"><span class="down-good">▼ 0.4 h</span> vs last month</span></div>
+   <div class="panel kpi"><span class="k">Asset availability</span><span class="v">97.8<small>%</small></span><span class="d">${assets.filter(a=>a.status==='Down').length} assets down now</span></div>
+  </div>
+  <div class="grid g-dash">
+   <section class="panel"><div class="panel-h"><h2>Work order throughput</h2><span class="sub">Created vs closed per week</span><div class="end legend"><span><i style="background:var(--data)"></i>Created</span><span><i style="background:var(--high)"></i>Closed</span></div></div>
+    <div class="panel-b chart">${trendChart()}
+     <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+      <div class="legend" style="justify-content:space-between"><span class="lbl">Open work by type</span><span>${Object.entries(typeMix).filter(e=>e[1]).map(([k,v])=>`<span><i style="background:${typeColor[k]};height:8px;width:8px"></i>${k} ${v}</span>`).join('')}</span></div>
+      <div class="split">${Object.entries(typeMix).filter(e=>e[1]).map(([k,v])=>`<i style="flex:${v};background:${typeColor[k]}" title="${k}: ${v}"></i>`).join('')}</div>
+     </div></div></section>
+   <section class="panel"><div class="panel-h"><h2>Needs attention</h2><span class="sub">${attention.length} critical or overdue</span><a class="end link" href="#work-orders">All work orders</a></div>
+    <div class="list">${attention.map(w=>`<button class="li" type="button" data-wo="${w.id}"><span class="stripe s-${w.pri.toLowerCase()}"></span><span class="grow"><span class="t">${esc(w.title)}</span><span class="cell-sub"><span class="mono">${w.id}</span> · ${w.asset?esc(A(w.asset).name):esc(L(w.loc).name)}</span></span><span class="nowrap" style="font-size:12.5px">${dueLabel(w)}</span>${avatar(w.who)}</button>`).join('')}</div></section>
+  </div>
+  <div class="grid g-3">
+   <section class="panel"><div class="panel-h"><h2>Assets not running normally</h2></div>
+    <div class="list">${down.map(a=>`<button class="li" type="button" data-asset="${a.id}"><span class="stripe s-${a.status.toLowerCase()}"></span><span class="grow"><span class="t">${esc(a.name)}</span><span class="cell-sub">${esc(locShort(a.loc))}</span></span>${astatus(a.status)}</button>`).join('')}</div></section>
+   <section class="panel"><div class="panel-h"><h2>PM due in 7 days</h2><span class="sub">${pms.length} assets</span></div>
+    <div class="list">${pms.map(a=>{const n=days(a.nextPM);return `<button class="li" type="button" data-asset="${a.id}"><span class="mono faint" style="width:52px">${a.id}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="cell-sub">Last done ${fmtD(a.lastPM)}</span></span><span class="nowrap" style="font-size:12.5px">${n===0?'<span class="overdue">Today</span>':n===1?'Tomorrow':fmtD(a.nextPM)}</span></button>`;}).join('')}</div></section>
+   <section class="panel"><div class="panel-h"><h2>Technician load</h2><span class="sub">Open hours · 16 h cap</span></div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:11px">${techs.map(t=>`<div class="hbar"><span class="person" style="overflow:hidden">${esc(U(t.id).name.split(' ')[0])} <span class="faint" style="font-size:11.5px">${esc(T(U(t.id).team)?.name.split(' ')[0]||'Contractor')}</span></span><span class="track"><i class="${t.h>16?'over':''}" style="width:${Math.min(100,t.h/30*100)}%"></i><span class="cap" style="left:${16/30*100}%"></span></span><span class="mono r">${t.h} h</span></div>`).join('')}</div></section>
+  </div>
+  <section class="panel"><div class="panel-h"><h2>Parts at or below reorder point</h2><span class="sub">${low.length} SKUs · storeroom</span><a class="end link" href="#inventory">Open inventory</a></div>
+   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>SKU</th><th>Part</th><th>Bin</th><th class="r">On hand</th><th class="r">Min</th><th class="hide-sm">Vendor</th><th></th></tr></thead><tbody>
+   ${low.map(p=>`<tr><td class="mono">${p.sku}</td><td>${esc(p.name)}</td><td class="mono">${p.bin}</td><td class="r num ${p.on===0?'overdue':''}">${p.on}</td><td class="r num muted">${p.min}</td><td class="muted hide-sm">${esc(p.vendor)}</td><td class="r"><button class="btn sm" type="button" data-reorder="${p.sku}">Reorder</button></td></tr>`).join('')}
+   </tbody></table></div></section>`;
+};
+
+function woRows(list){
+  if(!list.length)return `<div class="empty">No work orders match these filters. <button class="link" type="button" data-action="wo-clear">Clear filters</button></div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Work order</th><th>Asset / location</th><th>Priority</th><th>Status</th><th class="hide-sm">Type</th><th>Assignee</th><th>Due</th></tr></thead><tbody>
+   ${list.map(w=>`<tr class="click" data-wo="${w.id}" tabindex="0"><td style="min-width:240px"><span class="cell-title">${esc(w.title)}</span><span class="cell-sub mono">${w.id}</span></td>
+   <td style="min-width:180px"><span class="cell-title" style="font-weight:400">${w.asset?esc(A(w.asset).name):'<span class="muted">No asset</span>'}</span><span class="cell-sub">${esc(locShort(w.loc))}</span></td>
+   <td>${prio(w.pri)}</td><td>${status(w.status)}${w.hold?`<span class="cell-sub">${esc(w.hold)}</span>`:''}</td><td class="hide-sm"><span class="tag">${w.type}</span></td><td>${person(w.who)}</td><td class="nowrap">${dueLabel(w)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function woBoard(list){
+  const cols=['Open','In progress','On hold','Done'];
+  return `<div class="board">${cols.map(c=>{const items=list.filter(w=>w.status===c);return `<div class="col"><div class="col-h">${status(c)}<span class="mono">${items.length}</span></div>
+   ${items.map(w=>`<button class="card" type="button" data-wo="${w.id}"><span class="row"><span class="mono faint" style="font-size:12px">${w.id}</span>${prio(w.pri)}</span><span style="font-weight:500">${esc(w.title)}</span><span class="cell-sub">${w.asset?esc(A(w.asset).name):esc(L(w.loc).name)}</span><span class="row"><span class="tag">${w.type}</span><span class="person" style="gap:8px;font-size:12.5px">${dueLabel(w)} ${avatar(w.who)}</span></span></button>`).join('')||'<div class="faint" style="padding:6px 4px;font-size:13px">Nothing here</div>'}</div>`;}).join('')}</div>`;
+}
+function filteredWos(){
+  const f=state.wo,q=f.q.trim().toLowerCase();
+  return wos.filter(w=>{
+    if(f.status==='Active'&&w.status==='Done')return false;
+    if(f.status==='Overdue'&&!isOverdue(w))return false;
+    if(!['Active','Overdue','All'].includes(f.status)&&w.status!==f.status)return false;
+    if(f.pri!=='all'&&w.pri!==f.pri)return false;
+    if(f.type!=='all'&&w.type!==f.type)return false;
+    if(q){const hay=[w.id,w.title,w.asset&&A(w.asset).name,L(w.loc).name,U(w.who)?.name].join(' ').toLowerCase();if(!hay.includes(q))return false;}
+    return true;
+  }).sort((a,b)=>(a.status==='Done')-(b.status==='Done')||PRI_ORDER[a.pri]-PRI_ORDER[b.pri]||days(a.due)-days(b.due));
+}
+V['work-orders']=()=>{
+  const f=state.wo,list=filteredWos();
+  const c=s=>s==='Active'?openWos().length:s==='Overdue'?wos.filter(isOverdue).length:s==='All'?wos.length:wos.filter(w=>w.status===s).length;
+  return `<div class="page-head"><div><h1>Work orders</h1><p>Corrective, preventive and safety work across Riverside Plant and Eastport DC</p></div>
+   <div class="actions"><button class="btn" type="button" data-toast="Exported 22 work orders to CSV (prototype)">Export</button><button class="btn primary" type="button" data-action="new-wo">${ico('plus',15,2.4)}New work order</button></div></div>
+  <div class="toolbar">
+   <div class="chips" role="group" aria-label="Status">${['Active','Overdue','Open','In progress','On hold','Done','All'].map(s=>`<button class="chip" type="button" data-wo-status="${s}" aria-pressed="${f.status===s}">${s}<b>${c(s)}</b></button>`).join('')}</div>
+  </div>
+  <div class="toolbar">
+   <input class="input" id="wo-q" type="search" placeholder="Filter by title, asset, person…" value="${esc(f.q)}" style="min-width:220px;flex:1;max-width:340px">
+   <select class="input" id="wo-pri" aria-label="Priority"><option value="all">All priorities</option>${['Critical','High','Medium','Low'].map(p=>`<option ${f.pri===p?'selected':''}>${p}</option>`).join('')}</select>
+   <select class="input" id="wo-type" aria-label="Type"><option value="all">All types</option>${['Corrective','Preventive','Inspection','Safety','Project'].map(p=>`<option ${f.type===p?'selected':''}>${p}</option>`).join('')}</select>
+   <span class="grow"></span>
+   <div class="seg" role="group" aria-label="Layout"><button type="button" data-wo-mode="table" aria-pressed="${f.mode==='table'}">Table</button><button type="button" data-wo-mode="board" aria-pressed="${f.mode==='board'}">Board</button></div>
+  </div>
+  <div id="wo-results">${f.mode==='board'?woBoard(list):`<section class="panel">${woRows(list)}</section>`}</div>`;
+};
+
+function assetRows(){
+  const f=state.asset,q=f.q.toLowerCase();
+  const list=assets.filter(a=>(f.crit==='all'||a.crit===f.crit)&&(f.status==='all'||a.status===f.status)&&(!q||(a.id+a.name+a.cat+a.make+L(a.loc).name).toLowerCase().includes(q)));
+  if(!list.length)return `<div class="empty">No assets match.</div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Asset</th><th>Location</th><th title="Criticality">Crit.</th><th>Status</th><th class="r">Meter</th><th>Next PM</th><th class="r">MTBF</th><th class="r">Open WOs</th></tr></thead><tbody>
+  ${list.map(a=>{const n=days(a.nextPM),ow=openWos().filter(w=>w.asset===a.id).length;return `<tr class="click" data-asset="${a.id}" tabindex="0"><td style="min-width:220px"><span class="cell-title">${esc(a.name)}</span><span class="cell-sub"><span class="mono">${a.id}</span> · ${esc(a.cat)}</span></td>
+  <td style="min-width:170px" class="muted">${esc(locShort(a.loc))}</td><td><span class="crit-badge crit-${a.crit}">${a.crit}</span></td><td>${astatus(a.status)}</td>
+  <td class="r mono">${a.meter?a.meter.toLocaleString()+' '+a.unit:'<span class="faint">—</span>'}</td><td class="nowrap">${n<0?`<span class="overdue">${-n}d overdue</span>`:fmtD(a.nextPM)}</td><td class="r mono">${a.mtbf.toLocaleString()} h</td><td class="r mono">${ow||'<span class="faint">0</span>'}</td></tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+V.assets=()=>{
+  const f=state.asset,cnt=s=>assets.filter(a=>a.status===s).length;
+  return `<div class="page-head"><div><h1>Assets</h1><p>${assets.length} maintainable assets · criticality ranked A (production-stopping) to C</p></div>
+   <div class="actions"><button class="btn" type="button" data-toast="QR label sheet queued for 17 assets (prototype)">Print QR labels</button><button class="btn primary" type="button" data-toast="Asset form isn't wired up in this prototype">${ico('plus',15,2.4)}Add asset</button></div></div>
+  <div class="grid g-kpi" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+   ${[['Running','as-running'],['Degraded','as-degraded'],['Down','as-down'],['Standby','as-standby']].map(([s])=>`<button class="panel kpi" type="button" data-asset-status="${s}" style="text-align:left;cursor:pointer;${f.status===s?'border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)':''}"><span class="k">${astatus(s)}</span><span class="v">${cnt(s)}</span></button>`).join('')}
+  </div>
+  <div class="toolbar"><input class="input" id="asset-q" type="search" placeholder="Search tag, name, make, location…" value="${esc(f.q)}" style="flex:1;max-width:360px;min-width:200px">
+   <select class="input" id="asset-crit" aria-label="Criticality"><option value="all">All criticality</option>${['A','B','C'].map(c=>`<option value="${c}" ${f.crit===c?'selected':''}>Criticality ${c}</option>`).join('')}</select>
+   ${f.status!=='all'?`<button class="btn ghost sm" type="button" data-asset-status="all">Clear status: ${f.status} ✕</button>`:''}</div>
+  <section class="panel" id="asset-results">${assetRows()}</section>`;
+};
+
+V.locations=()=>{
+  const tree=(parent,depth)=>locations.filter(l=>l.parent===parent).map(l=>{
+    const n=assets.filter(a=>descendants(l.id).includes(a.loc)).length;
+    return `<button type="button" data-loc="${l.id}" aria-current="${state.loc===l.id}" style="padding-left:${8+depth*18}px"><span class="kind-ico">${ico(l.kind,15)}</span><span>${esc(l.name)}</span><span class="ct">${n}</span></button>`+tree(l.id,depth+1);}).join('');
+  const l=L(state.loc),ids=descendants(l.id),here=assets.filter(a=>ids.includes(a.loc)),lw=openWos().filter(w=>ids.includes(w.loc)),kids=locations.filter(x=>x.parent===l.id);
+  const site=(()=>{let x=l;while(x.parent)x=L(x.parent);return x;})();
+  return `<div class="page-head"><div><h1>Locations</h1><p>2 sites · ${locations.length-2} buildings and areas</p></div><div class="actions"><button class="btn primary" type="button" data-toast="Location form isn't wired up in this prototype">${ico('plus',15,2.4)}Add location</button></div></div>
+  <div class="loc-layout">
+   <section class="panel"><div class="panel-h"><h2>Hierarchy</h2><span class="end sub">Assets</span></div><div class="tree">${tree(null,0)}</div></section>
+   <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+    <section class="panel"><div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+     <div class="faint" style="font-size:12.5px">${locPath(l.id).map(esc).join(' › ')}</div>
+     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="brand-mark" style="width:42px;height:42px;background:var(--data-soft);color:var(--data)">${ico(l.kind,22)}</span><div><h2 style="font-family:var(--f-display);font-size:24px;margin:0;font-weight:600">${esc(l.name)}</h2><div class="muted">${{site:'Site',bldg:'Building',area:'Area'}[l.kind]} · ${esc(site.addr)}</div></div>
+     <div style="margin-left:auto" class="stat-row"><div><b>${here.length}</b><span>Assets</span></div><div><b>${lw.length}</b><span>Open WOs</span></div><div><b>${here.filter(a=>a.status==='Down').length}</b><span>Down</span></div></div></div>
+     ${kids.length?`<div class="chips">${kids.map(k=>`<button class="chip" type="button" data-loc="${k.id}">${ico(k.kind,13)} ${esc(k.name)}</button>`).join('')}</div>`:''}
+    </div></section>
+    <section class="panel"><div class="panel-h"><h2>Assets here</h2><span class="sub">${here.length}</span></div>
+     ${here.length?`<div class="list">${here.map(a=>`<button class="li" type="button" data-asset="${a.id}"><span class="crit-badge crit-${a.crit}">${a.crit}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="cell-sub"><span class="mono">${a.id}</span> · ${esc(L(a.loc).name)}</span></span>${astatus(a.status)}</button>`).join('')}</div>`:'<div class="empty">No assets registered at this location.</div>'}</section>
+    <section class="panel"><div class="panel-h"><h2>Open work orders</h2><span class="sub">${lw.length}</span></div>
+     ${lw.length?`<div class="list">${lw.map(w=>`<button class="li" type="button" data-wo="${w.id}"><span class="stripe s-${w.pri.toLowerCase()}"></span><span class="grow"><span class="t">${esc(w.title)}</span><span class="cell-sub mono">${w.id}</span></span>${status(w.status)}<span class="nowrap hide-sm" style="font-size:12.5px;width:84px;text-align:right">${dueLabel(w)}</span></button>`).join('')}</div>`:'<div class="empty">No open work at this location.</div>'}</section>
+   </div></div>`;
+};
+
+function invRows(){
+  const f=state.inv,q=f.q.toLowerCase();
+  const list=parts.filter(p=>(!f.low||p.on<=p.min&&p.min>0)&&(!q||(p.sku+p.name+p.vendor+p.bin).toLowerCase().includes(q)));
+  if(!list.length)return `<div class="empty">No parts match.</div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Part</th><th>Bin</th><th>Stock level</th><th class="r">On hand</th><th class="r">Min / Max</th><th class="r">Unit cost</th><th class="r">Value</th><th>Vendor</th><th></th></tr></thead><tbody>
+  ${list.map(p=>{const pct=Math.min(100,p.on/p.max*100),cls=p.on===0?'out':p.on<=p.min?'low':'';return `<tr><td style="min-width:220px"><span class="cell-title">${esc(p.name)}</span><span class="cell-sub mono">${p.sku}</span></td><td class="mono">${p.bin}</td>
+  <td><span class="gauge" title="${p.on} of max ${p.max}; reorder at ${p.min}"><i class="${cls}" style="width:${pct}%"></i>${p.min?`<span class="min" style="left:${p.min/p.max*100}%"></span>`:''}</span></td>
+  <td class="r mono ${p.on===0?'overdue':''}">${p.on} <span class="faint">${p.uom}</span></td><td class="r mono muted">${p.min} / ${p.max}</td><td class="r mono">${money(p.cost)}</td><td class="r mono">${money(+(p.on*p.cost).toFixed(2))}</td><td class="muted" style="min-width:150px">${esc(p.vendor)}</td>
+  <td class="r">${p.on<=p.min&&p.min>0?`<button class="btn sm" type="button" data-reorder="${p.sku}">Reorder ${p.max-p.on}</button>`:''}</td></tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+V.inventory=()=>{
+  const value=parts.reduce((s,p)=>s+p.on*p.cost,0),low=parts.filter(p=>p.on<=p.min&&p.min>0).length,out=parts.filter(p=>p.on===0).length;
+  return `<div class="page-head"><div><h1>Inventory</h1><p>Riverside storeroom · cycle count due Dec 4 for zone A</p></div>
+   <div class="actions"><button class="btn" type="button" data-toast="Receiving isn't wired up in this prototype">Receive parts</button><button class="btn primary" type="button" data-toast="Part form isn't wired up in this prototype">${ico('plus',15,2.4)}Add part</button></div></div>
+  <div class="grid g-kpi" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+   <div class="panel kpi"><span class="k">Stock value</span><span class="v">${money(Math.round(value))}</span><span class="d">${parts.length} SKUs tracked</span></div>
+   <div class="panel kpi ${low?'alert':''}"><span class="k">At or below reorder point</span><span class="v">${low}</span><span class="d">${out} out of stock</span></div>
+   <div class="panel kpi"><span class="k">Open purchase requests</span><span class="v" id="pr-count">${state.prs??3}</span><span class="d">$2,184 awaiting approval</span></div>
+   <div class="panel kpi"><span class="k">Inventory turns</span><span class="v">4.1</span><span class="d">Trailing 12 months</span></div>
+  </div>
+  <div class="toolbar"><input class="input" id="inv-q" type="search" placeholder="Search SKU, part, vendor, bin…" value="${esc(state.inv.q)}" style="flex:1;max-width:360px;min-width:200px">
+   <label class="person" style="cursor:pointer"><input class="switch" id="inv-low" type="checkbox" ${state.inv.low?'checked':''}> Show only parts to reorder</label></div>
+  <section class="panel" id="inv-results">${invRows()}</section>`;
+};
+
+V.projects=()=>{
+  const s=d('2026-08-01'),e=d('2027-03-01'),span=e-s,pos=x=>((d(x)-s)/span*100);
+  const months=[];for(let m=new Date(s);m<e;m.setMonth(m.getMonth()+1))months.push(new Date(m));
+  const hc={'On track':'ph-ok','At risk':'ph-risk','Over budget':'ph-over'};
+  return `<div class="page-head"><div><h1>Projects</h1><p>Capital and improvement work with its own budget, schedule and work orders</p></div><div class="actions"><button class="btn primary" type="button" data-toast="Project form isn't wired up in this prototype">${ico('plus',15,2.4)}New project</button></div></div>
+  <section class="panel"><div class="panel-h"><h2>Schedule</h2><span class="sub">Aug 2026 – Feb 2027</span><span class="end legend"><span><i style="background:var(--crit);width:2px;height:12px"></i>Today</span></span></div>
+   <div class="tbl-wrap"><div class="gantt">
+    <div class="g-row g-head"><div class="g-name faint" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em">Project</div><div class="g-track">${months.map(m=>`<span class="g-month" style="left:${pos(m.toISOString().slice(0,10))}%"></span><span style="left:${pos(m.toISOString().slice(0,10))}%">${m.toLocaleDateString('en-US',{month:'short'})}</span>`).join('')}</div></div>
+    ${projects.map(p=>`<div class="g-row"><div class="g-name">${esc(p.name)}</div><div class="g-track">${months.map(m=>`<span class="g-month" style="left:${pos(m.toISOString().slice(0,10))}%"></span>`).join('')}<span class="g-today" style="left:${pos('2026-11-29')}%"></span><span class="g-bar" title="${fmtD(p.start)} – ${fmtDY(p.end)} · ${p.progress}%" style="left:${pos(p.start)}%;width:${pos(p.end)-pos(p.start)}%"><i style="width:${p.progress}%"></i></span></div></div>`).join('')}
+   </div></div></section>
+  <div class="grid g-3">${projects.map(p=>{const pw=wos.filter(w=>w.proj===p.id),bp=p.spent/p.budget*100;return `<section class="panel proj">
+   <div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between"><h3>${esc(p.name)}</h3><span class="pill ${hc[p.health]}">${p.health}</span></div>
+   <p class="muted" style="margin:0;font-size:13px">${esc(p.desc)}</p>
+   <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span class="muted">Progress</span><span class="mono">${p.progress}%</span></div><div class="prog"><i style="width:${p.progress}%"></i></div></div>
+   <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span class="muted">Budget</span><span class="mono ${bp>100?'overdue':''}">${money(p.spent)} of ${money(p.budget)}</span></div><div class="prog"><i style="width:${Math.min(100,bp)}%;background:${bp>100?'var(--crit)':bp>p.progress+15?'var(--med)':'var(--data)'}"></i></div></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;gap:8px;flex-wrap:wrap">${person(p.owner)}<span class="muted mono">${fmtD(p.start)} → ${fmtD(p.end)}</span></div>
+   ${pw.length?`<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px">${pw.map(w=>`<button class="link" type="button" data-wo="${w.id}" style="text-align:left;font-weight:400;color:var(--fg)"><span class="mono muted">${w.id}</span> ${esc(w.title)}</button>`).join('')}</div>`:''}
+  </section>`;}).join('')}</div>`;
+};
+
+V.people=()=>{
+  const tab=state.people;
+  const teamsHtml=`<div class="grid g-3">${teams.map(t=>{const mem=users.filter(u=>u.team===t.id),ow=openWos().filter(w=>mem.some(m=>m.id===w.who)),hrs=ow.reduce((s,w)=>s+w.est,0);return `<section class="panel team-card">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h3>${esc(t.name)}</h3><div class="muted" style="font-size:13px">${esc(t.craft)}</div></div><span class="tag">${esc(t.shift)}</span></div>
+   <div class="stat-row"><div><b>${mem.length}</b><span>Members</span></div><div><b>${ow.length}</b><span>Open WOs</span></div><div><b>${hrs}</b><span>Hours queued</span></div></div>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px"><span class="muted" style="font-size:12.5px">Lead: <b style="color:var(--fg);font-weight:500">${esc(U(t.lead).name)}</b></span><span class="stack">${mem.map(m=>avatar(m.id)).join('')}</span></div>
+  </section>`;}).join('')}
+  <button class="panel team-card" type="button" data-toast="Team form isn't wired up in this prototype" style="border-style:dashed;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);min-height:160px">${ico('plus',22)}<span style="font-weight:500">Create team</span></button></div>`;
+  const usersHtml=`<section class="panel"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th>Team</th><th class="hide-sm">Email</th><th>Status</th><th class="r">Last active</th></tr></thead><tbody>
+   ${users.map(u=>`<tr><td style="min-width:220px"><span class="person">${avatar(u.id)}<span><span class="cell-title">${esc(u.name)}</span><span class="cell-sub">${esc(u.title)}</span></span></span></td>
+   <td><select class="input" aria-label="Role for ${esc(u.name)}" style="width:auto;padding:4px 8px" data-role="${u.id}">${['Admin','Manager','Planner','Technician','Requester','Contractor'].map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select></td>
+   <td class="muted nowrap">${u.team?esc(T(u.team).name):'—'}</td><td class="mono muted hide-sm" style="font-size:12.5px">${esc(u.email)}</td>
+   <td>${u.status==='Active'?'<span class="pill st-done">Active</span>':'<span class="pill st-hold">Invited</span>'}</td><td class="r muted nowrap">${esc(u.last)}</td></tr>`).join('')}
+  </tbody></table></div></section>`;
+  return `<div class="page-head"><div><h1>Users & teams</h1><p>${users.length} people · ${teams.length} crafts teams · 1 contractor</p></div><div class="actions"><button class="btn primary" type="button" data-action="invite">${ico('plus',15,2.4)}Invite people</button></div></div>
+  <div class="seg" role="group" aria-label="View" style="align-self:flex-start"><button type="button" data-people="teams" aria-pressed="${tab==='teams'}">Teams</button><button type="button" data-people="users" aria-pressed="${tab==='users'}">Users</button></div>
+  ${tab==='teams'?teamsHtml:usersHtml}`;
+};
+
+const ADMIN_TABS=[['general','General'],['workorders','Work order rules'],['failure','Failure codes'],['pm','PM scheduling'],['notify','Notifications'],['roles','Roles & permissions'],['integrations','Integrations']];
+function adminBody(t){
+  const sec=(h,p,body)=>`<div class="set-sec"><div><h3>${h}</h3><p>${p}</p></div><div style="display:flex;flex-direction:column;gap:12px;min-width:0">${body}</div></div>`;
+  const tog=(id,label,sub,on)=>`<div class="set-row"><div><div style="font-weight:500">${label}</div>${sub?`<div class="help">${sub}</div>`:''}</div><input class="switch" type="checkbox" id="${id}" ${on?'checked':''} aria-label="${esc(label)}"></div>`;
+  if(t==='general')return sec('Organization','Shown on work order printouts and emails.',`<div class="form-grid"><div class="field"><label for="s-org">Company name</label><input class="input" id="s-org" value="Northgate Foods"></div><div class="field"><label for="s-site">Default site</label><select class="input" id="s-site"><option>Riverside Plant</option><option>Eastport Distribution Center</option></select></div></div>`)
+   +sec('Regional','Dates, units and currency used across the app.',`<div class="form-grid"><div class="field"><label for="s-tz">Time zone</label><select class="input" id="s-tz"><option>America/New_York (ET)</option><option>America/Chicago (CT)</option></select></div><div class="field"><label for="s-cur">Currency</label><select class="input" id="s-cur"><option>USD ($)</option><option>CAD ($)</option></select></div><div class="field"><label for="s-units">Units</label><select class="input" id="s-units"><option>Imperial (°F, psi, in)</option><option>Metric (°C, bar, mm)</option></select></div><div class="field"><label for="s-week">Week starts on</label><select class="input" id="s-week"><option>Monday</option><option>Sunday</option></select></div></div>`)
+   +sec('Fiscal year','Controls budget periods on projects and cost reports.',`<div class="form-grid"><div class="field"><label for="s-fy">Fiscal year starts</label><select class="input" id="s-fy"><option>January</option><option>April</option><option selected>July</option><option>October</option></select></div></div>`);
+  if(t==='workorders')return sec('Numbering','Prefix and next number for new work orders.',`<div class="form-grid"><div class="field"><label for="s-pre">Prefix</label><input class="input mono" id="s-pre" value="WO-"></div><div class="field"><label for="s-next">Next number</label><input class="input mono" id="s-next" value="${nextWoNum()}"></div></div>`)
+   +sec('Priorities','Target response time per priority. Overdue badges use these.',`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Priority</th><th>Respond within</th><th>Complete within</th></tr></thead><tbody>${[['Critical','1 h','8 h'],['High','4 h','2 days'],['Medium','1 day','7 days'],['Low','3 days','30 days']].map(r=>`<tr><td>${prio(r[0])}</td><td><input class="input" style="width:110px" value="${r[1]}" aria-label="${r[0]} response"></td><td><input class="input" style="width:110px" value="${r[2]}" aria-label="${r[0]} completion"></td></tr>`).join('')}</tbody></table></div>`)
+   +sec('Statuses','Order matters: work flows left to right on the board.',`<div class="chips">${['Open','In progress','On hold','Done'].map(status).join('')}<button class="chip" type="button" data-toast="Custom statuses aren't wired up in this prototype">+ Add status</button></div>`)
+   +sec('Close-out requirements','What a technician must enter before marking work done.',tog('r1','Require failure code on corrective work','Feeds MTBF and bad-actor reports',true)+tog('r2','Require labor hours','',true)+tog('r3','Require signature for safety work orders','Supervisor signs on the tablet',true)+tog('r4','Require photo of completed work','',false));
+  if(t==='failure'){const codes=[['MECH','Mechanical',['Bearing failure','Seal leak','Misalignment','Wear / fatigue']],['ELEC','Electrical',['Motor burnout','Loose connection','Sensor fault','VFD trip']],['HYD','Hydraulic / pneumatic',['Hose rupture','Fitting leak','Low pressure']],['OPS','Operational',['Operator error','Jam / blockage','Setup / changeover']]];
+   return sec('Failure classes','Problem → cause → remedy codes, aligned with ISO 14224 failure modes.',codes.map(([c,n,subs])=>`<div class="panel" style="padding:12px 14px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span class="tag mono">${c}</span><b style="font-weight:600">${n}</b><span class="faint" style="margin-left:auto;font-size:12px">${subs.length} problem codes</span></div><div class="chips">${subs.map(s=>`<span class="tag">${s}</span>`).join('')}</div></div>`).join('')+`<button class="btn" type="button" style="align-self:flex-start" data-toast="Failure code editor isn't wired up in this prototype">${ico('plus',14,2.4)}Add failure class</button>`);}
+  if(t==='pm')return sec('Generation','When preventive work orders are created from schedules.',`<div class="form-grid"><div class="field"><label for="s-lead">Create PM work orders</label><select class="input" id="s-lead"><option>7 days before due</option><option>14 days before due</option><option>On due date</option></select></div><div class="field"><label for="s-trig">Meter-based triggers</label><select class="input" id="s-trig"><option>Whichever comes first (time or meter)</option><option>Meter only</option></select></div></div>`)
+   +sec('Compliance window','A PM counts as on time if completed within this window around its due date.',`<div class="form-grid"><div class="field"><label for="s-win">Window</label><select class="input" id="s-win"><option>±10% of interval</option><option>±3 days</option><option>Before due date only</option></select><span class="help">Currently 91.4% compliant against a 95% target</span></div></div>`)
+   +sec('Scheduling','',tog('p1','Skip PM if a corrective WO is open on the asset','Avoids duplicate visits while the asset is already being worked on',false)+tog('p2','Float next due date from completion date','Off: next due is fixed to the calendar',true));
+  if(t==='notify'){const ev=[['New work order assigned to me',true,true,false],['Critical work order created',true,true,true],['Work order overdue',true,false,false],['Part falls below reorder point',true,true,false],['Asset status changes to Down',true,true,true],['Purchase request needs approval',true,false,false]];
+   return sec('Delivery','Default channels for everyone. People can opt out of email and push in their profile.',`<div class="tbl-wrap"><table class="tbl perm"><thead><tr><th>Event</th><th>In app</th><th>Email</th><th>SMS</th></tr></thead><tbody>${ev.map((e,i)=>`<tr><td>${e[0]}</td>${[1,2,3].map(j=>`<td><input type="checkbox" id="n${i}-${j}" ${e[j]?'checked':''} aria-label="${e[0]} ${['','in app','email','SMS'][j]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`)
+   +sec('Quiet hours','Non-critical alerts wait until the shift starts.',`<div class="form-grid"><div class="field"><label for="q-from">From</label><input class="input mono" id="q-from" value="22:00"></div><div class="field"><label for="q-to">To</label><input class="input mono" id="q-to" value="06:00"></div></div>`);}
+  if(t==='roles'){const perms=['View work orders','Create work orders','Assign & schedule','Close work orders','Edit assets','Issue parts','Approve purchases','Manage projects','Manage users','Edit settings'];const roles=['Admin','Manager','Planner','Technician','Requester','Contractor'];
+   const grant={Admin:[1,1,1,1,1,1,1,1,1,1],Manager:[1,1,1,1,1,1,1,1,1,0],Planner:[1,1,1,1,1,0,0,1,0,0],Technician:[1,1,0,1,0,1,0,0,0,0],Requester:[1,1,0,0,0,0,0,0,0,0],Contractor:[1,0,0,1,0,0,0,0,0,0]};
+   return sec('Permission matrix','What each role can do. Admin is fixed.',`<div class="tbl-wrap"><table class="tbl perm"><thead><tr><th>Permission</th>${roles.map(r=>`<th>${r}<div class="faint" style="text-transform:none;letter-spacing:0">${users.filter(u=>u.role===r).length} people</div></th>`).join('')}</tr></thead><tbody>${perms.map((p,i)=>`<tr><td>${p}</td>${roles.map(r=>`<td><input type="checkbox" id="pm-${i}-${r}" ${grant[r][i]?'checked':''} ${r==='Admin'?'disabled':''} aria-label="${r}: ${p}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`)
+   +sec('Sign-in','',tog('sso','Single sign-on (SAML)','Everyone at northgatefoods.example signs in with the company directory',true)+tog('mfa','Require two-step verification for Admins','',true));}
+  if(t==='integrations'){const it=[['ERP','Finance & purchasing ERP','Syncs purchase requests, vendors and GL codes','Connected · synced 8 min ago',true],['SCD','SCADA / historian','Creates work orders from alarm tags and imports runtime meters','Connected · 42 tags mapped',true],['VIB','Vibration sensors','Wireless sensors on 9 rotating assets; alerts above ISO 10816 zone B','Connected',true],['SSO','Company directory','User provisioning via SCIM','Connected',true],['API','REST API & webhooks','For custom reports and BI tools','2 active keys',false],['CAL','Shift calendar','Pulls crew schedules so planners see availability','Not connected',false]];
+   return sec('Connected systems','',it.map(i=>`<div class="integ"><span class="ico">${i[0]}</span><div style="flex:1;min-width:0"><div style="font-weight:500">${i[1]}</div><div class="help">${i[2]}</div><div style="font-size:12px;margin-top:2px" class="${i[4]?'up-good':'muted'}">${i[3]}</div></div><button class="btn sm" type="button" data-toast="${i[4]?'Opened '+i[1]+' settings':'Connection flow isn’t wired up in this prototype'}">${i[4]?'Configure':'Connect'}</button></div>`).join(''));}
+  return '';
+}
+V.admin=()=>`<div class="page-head"><div><h1>Admin settings</h1><p>Organization-wide configuration · changes apply to both sites</p></div></div>
+ <div class="admin"><nav class="panel subnav" aria-label="Settings sections">${ADMIN_TABS.map(([k,n])=>`<button type="button" data-admin="${k}" aria-current="${state.adminTab===k}">${n}</button>`).join('')}</nav>
+ <section class="panel"><div class="panel-h"><h2>${ADMIN_TABS.find(x=>x[0]===state.adminTab)[1]}</h2><span class="end"><button class="btn primary sm" type="button" data-toast="Settings saved">Save changes</button></span></div>${adminBody(state.adminTab)}</section></div>`;
+
+/* ---------- Drawers ---------- */
+const overlay=document.getElementById('overlay');
+function closeOverlay(){overlay.innerHTML='';}
+function drawer(head,body,foot){overlay.innerHTML=`<div class="scrim" data-close></div><aside class="drawer" role="dialog" aria-modal="true"><div class="dr-h">${head}<button class="icon-btn close" type="button" data-close aria-label="Close">${ico('x',16,2)}</button></div><div class="dr-b">${body}</div>${foot?`<div class="dr-f">${foot}</div>`:''}</aside>`;overlay.querySelector('.close').focus();}
+const CHECKS={
+ Corrective:[['Notify production supervisor and stop line',0],['Isolate energy sources and apply personal lock',1],['Verify zero energy (try start)',1],['Diagnose and record failure code',0],['Repair, then remove locks and test run',0],['Clean up and hand back to production',0]],
+ Preventive:[['Apply lockout per asset LOTO procedure',1],['Inspect, lubricate and adjust per task list',0],['Record meter reading',0],['Note any defects for follow-up work orders',0],['Remove locks and verify operation',0]],
+ Inspection:[['Review previous inspection report',0],['Perform inspection and record readings',0],['Attach photos and findings',0],['Raise follow-up work orders if needed',0]],
+ Safety:[['Tag out equipment until inspection is complete',1],['Perform test per safety procedure',0],['Record results and sign off',0]],
+ Project:[['Confirm materials are staged',0],['Isolate and lock out affected circuits',1],['Complete installation step',0],['Commission and document',0]]
+};
+function openWo(id){
+  const w=wos.find(x=>x.id===id),a=w.asset&&A(w.asset);
+  const ck=state.checks[id]||(state.checks[id]=CHECKS[w.type].map((c,i)=>w.status==='Done'||(w.status==='In progress'&&i<2)));
+  const pu=parts.filter(p=>a&&p.assets.includes(a.id)).slice(0,2);
+  const head=`<div><div class="mono faint" style="font-size:12.5px">${w.id} · ${w.type}</div><h2>${esc(w.title)}</h2><div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center">${prio(w.pri)}${status(w.status)}${w.hold?`<span class="muted" style="font-size:12.5px">${esc(w.hold)}</span>`:''}</div></div>`;
+  const body=`<dl class="kv" style="margin:0">
+   <div><dt>Asset</dt><dd>${a?`<button class="link" type="button" data-asset="${a.id}" style="font-size:14px">${esc(a.name)}</button>`:'—'}</dd></div>
+   <div><dt>Location</dt><dd>${esc(locShort(w.loc))}</dd></div>
+   <div><dt>Assignee</dt><dd>${person(w.who)}</dd></div>
+   <div><dt>Due</dt><dd>${fmtDY(w.due)} · ${dueLabel(w)}</dd></div>
+   <div><dt>Estimate</dt><dd class="num">${w.est} h</dd></div>
+   <div><dt>Requested</dt><dd>${fmtD(w.created)} by ${w.type==='Preventive'?'PM schedule':'Hannah Cole'}</dd></div>
+   ${w.failure?`<div style="grid-column:1/-1"><dt>Failure code</dt><dd><span class="tag mono">MECH-04</span> ${esc(w.failure)}</dd></div>`:''}
+   ${w.proj?`<div style="grid-column:1/-1"><dt>Project</dt><dd>${esc(projects.find(p=>p.id===w.proj).name)}</dd></div>`:''}
+  </dl>
+  <div><div class="field"><label for="wo-status-sel">Change status</label><select class="input" id="wo-status-sel" data-wo-set="${w.id}" style="max-width:220px">${['Open','In progress','On hold','Done'].map(s=>`<option ${w.status===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
+  <div><h3 class="sec-t">Task checklist <span class="faint" id="ck-count">${ck.filter(Boolean).length} of ${ck.length} done</span></h3>
+   <div class="checklist">${CHECKS[w.type].map((c,i)=>`<label><input type="checkbox" data-ck="${id}" data-i="${i}" ${ck[i]?'checked':''}><span>${c[0]}${c[1]?'<span class="loto">LOTO</span>':''}</span></label>`).join('')}</div></div>
+  <div><h3 class="sec-t">Parts reserved</h3>${pu.length?`<div class="tbl-wrap"><table class="tbl" style="border:1px solid var(--line);border-radius:6px"><tbody>${pu.map(p=>`<tr><td><span class="cell-title">${esc(p.name)}</span><span class="cell-sub mono">${p.sku} · Bin ${p.bin}</span></td><td class="r mono">1 ${p.uom}</td><td class="r">${p.on>0?'<span class="pill st-done">In stock</span>':'<span class="pill as-down">Out of stock</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">No parts reserved.</p>'}</div>
+  <div><h3 class="sec-t">Labor</h3><div class="hbar" style="grid-template-columns:minmax(0,1fr) 120px 60px">${person(w.who)}<span class="track"><i style="width:${w.status==='Done'?100:w.status==='In progress'?45:0}%"></i></span><span class="mono r">${w.status==='Done'?w.est:w.status==='In progress'?(w.est*.45).toFixed(1):0} / ${w.est} h</span></div></div>
+  <div><h3 class="sec-t">Activity</h3><div class="timeline">
+   ${w.status!=='Open'?`<div><time>Today 07:${w.id.slice(-2)}</time><b>${esc(U(w.who)?.name||'')}</b> changed status to ${w.status}</div>`:''}
+   <div><time>${fmtD(w.created)} 14:20</time><b>Owen Brooks</b> assigned to ${esc(U(w.who)?.name||'')} and scheduled for ${fmtD(w.due)}</div>
+   <div><time>${fmtD(w.created)} 13:05</time><b>${w.type==='Preventive'?'PM schedule':'Hannah Cole'}</b> created the work order</div></div></div>
+  <div class="field"><label for="wo-note">Add a note</label><textarea class="input" id="wo-note" rows="2" placeholder="What did you find? Readings, photos, next steps…"></textarea></div>`;
+  const foot=`<button class="btn" type="button" data-toast="Printable work order isn't available in this prototype">Print packet</button><button class="btn primary" type="button" data-wo-done="${w.id}" ${w.status==='Done'?'disabled':''}>${w.status==='Done'?'Completed':'Mark complete'}</button>`;
+  drawer(head,body,foot);
+}
+function openAsset(id){
+  const a=A(id),hist=wos.filter(w=>w.asset===id),pts=parts.filter(p=>p.assets.includes(id)),age=((TODAY-d(a.installed))/3.156e10).toFixed(1);
+  const head=`<div><div class="mono faint" style="font-size:12.5px">${a.id} · ${esc(a.cat)}</div><h2>${esc(a.name)}</h2><div style="display:flex;gap:10px;margin-top:8px;align-items:center;flex-wrap:wrap">${astatus(a.status)}<span class="crit-badge crit-${a.crit}">${a.crit}</span><span class="muted" style="font-size:12.5px">Criticality ${a.crit}</span></div></div>`;
+  const body=`<dl class="kv" style="margin:0">
+   <div><dt>Location</dt><dd>${esc(locShort(a.loc))}</dd></div><div><dt>Make / model</dt><dd>${esc(a.make)}</dd></div>
+   <div><dt>Serial</dt><dd class="mono">${esc(a.serial)}</dd></div><div><dt>Installed</dt><dd>${fmtDY(a.installed)} · ${age} yr</dd></div>
+   <div><dt>Meter</dt><dd class="mono">${a.meter?a.meter.toLocaleString()+' run hours':'Not metered'}</dd></div><div><dt>MTBF (12 mo)</dt><dd class="mono">${a.mtbf.toLocaleString()} h</dd></div>
+   <div><dt>Last PM</dt><dd>${fmtDY(a.lastPM)}</dd></div><div><dt>Next PM</dt><dd>${fmtDY(a.nextPM)}${days(a.nextPM)<0?' · <span class="overdue">overdue</span>':''}</dd></div></dl>
+  <div><h3 class="sec-t">Work order history <span class="faint">${hist.length}</span></h3>${hist.length?`<div class="panel list">${hist.map(w=>`<button class="li" type="button" data-wo="${w.id}"><span class="stripe s-${w.pri.toLowerCase()}"></span><span class="grow"><span class="t">${esc(w.title)}</span><span class="cell-sub mono">${w.id} · ${w.type}</span></span>${status(w.status)}</button>`).join('')}</div>`:'<p class="muted" style="margin:0">No work orders yet.</p>'}</div>
+  <div><h3 class="sec-t">Spare parts <span class="faint">${pts.length}</span></h3>${pts.length?`<div class="panel list">${pts.map(p=>`<div class="li" style="cursor:default"><span class="grow"><span class="t">${esc(p.name)}</span><span class="cell-sub mono">${p.sku} · Bin ${p.bin}</span></span><span class="mono ${p.on<=p.min?'overdue':''}">${p.on} ${p.uom}</span></div>`).join('')}</div>`:'<p class="muted" style="margin:0">No spares linked.</p>'}</div>
+  <div><h3 class="sec-t">PM schedule</h3><div class="panel list">
+   <div class="li" style="cursor:default"><span class="grow"><span class="t">Lubrication & inspection</span><span class="cell-sub">Every 30 days or 500 run hours</span></span><span class="tag">Mechanical</span></div>
+   <div class="li" style="cursor:default"><span class="grow"><span class="t">Annual overhaul</span><span class="cell-sub">Every 12 months · planned shutdown</span></span><span class="tag">Mechanical</span></div></div></div>`;
+  drawer(head,body,`<button class="btn" type="button" data-toast="Meter reading form isn't wired up in this prototype">Log meter reading</button><button class="btn primary" type="button" data-action="new-wo" data-for="${a.id}">Create work order</button>`);
+}
+function nextWoNum(){return Math.max(...wos.map(w=>+w.id.slice(3)))+1;}
+function openNewWo(assetId){
+  overlay.innerHTML=`<div class="scrim" data-close></div><form class="modal" id="newWoForm" role="dialog" aria-modal="true" aria-labelledby="nwt">
+   <div class="dr-h"><div><div class="mono faint" style="font-size:12.5px">WO-${nextWoNum()}</div><h2 id="nwt">New work order</h2></div><button class="icon-btn close" type="button" data-close aria-label="Close">${ico('x',16,2)}</button></div>
+   <div class="dr-b"><div class="form-grid">
+    <div class="field full"><label for="nw-title">What needs to be done?</label><input class="input" id="nw-title" required placeholder="e.g. Replace leaking gearbox seal on conveyor SC-2"></div>
+    <div class="field"><label for="nw-asset">Asset</label><select class="input" id="nw-asset"><option value="">No asset (location only)</option>${assets.map(a=>`<option value="${a.id}" ${a.id===assetId?'selected':''}>${a.id} · ${esc(a.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="nw-type">Type</label><select class="input" id="nw-type">${['Corrective','Preventive','Inspection','Safety','Project'].map(t=>`<option>${t}</option>`).join('')}</select></div>
+    <div class="field"><label for="nw-pri">Priority</label><select class="input" id="nw-pri">${['Critical','High','Medium','Low'].map(p=>`<option ${p==='Medium'?'selected':''}>${p}</option>`).join('')}</select><span class="help">Medium: complete within 7 days</span></div>
+    <div class="field"><label for="nw-who">Assign to</label><select class="input" id="nw-who">${users.filter(u=>['Technician','Manager','Contractor'].includes(u.role)).map(u=>`<option value="${u.id}">${esc(u.name)} · ${esc(u.team?T(u.team).name:u.title)}</option>`).join('')}</select></div>
+    <div class="field"><label for="nw-due">Due date</label><input class="input" id="nw-due" type="date" value="2026-12-04"></div>
+    <div class="field"><label for="nw-est">Estimated hours</label><input class="input" id="nw-est" type="number" min="0.5" step="0.5" value="2"></div>
+    <div class="field full"><label for="nw-desc">Details</label><textarea class="input" id="nw-desc" rows="3" placeholder="Symptoms, readings, safety notes"></textarea></div>
+   </div></div>
+   <div class="dr-f"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Create work order</button></div></form>`;
+  document.getElementById('nw-title').focus();
+}
+function openInvite(){
+  overlay.innerHTML=`<div class="scrim" data-close></div><form class="modal" id="inviteForm" role="dialog" aria-modal="true" aria-labelledby="ivt">
+   <div class="dr-h"><div><h2 id="ivt">Invite people</h2><p class="muted" style="margin:4px 0 0">They'll get an email with a sign-in link.</p></div><button class="icon-btn close" type="button" data-close aria-label="Close">${ico('x',16,2)}</button></div>
+   <div class="dr-b"><div class="form-grid"><div class="field full"><label for="iv-email">Email addresses</label><textarea class="input" id="iv-email" rows="2" required placeholder="name@northgatefoods.example, one per line"></textarea></div>
+   <div class="field"><label for="iv-role">Role</label><select class="input" id="iv-role">${['Technician','Requester','Planner','Manager','Contractor'].map(r=>`<option>${r}</option>`).join('')}</select><span class="help">Requesters can submit and track requests only</span></div>
+   <div class="field"><label for="iv-team">Team</label><select class="input" id="iv-team"><option value="">No team</option>${teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div></div></div>
+   <div class="dr-f"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Send invites</button></div></form>`;
+  document.getElementById('iv-email').focus();
+}
+
+/* ---------- Toast ---------- */
+let tt;function toast(msg){const h=document.getElementById('toastHost');h.innerHTML=`<div class="toast" role="status">${esc(msg)}</div>`;clearTimeout(tt);tt=setTimeout(()=>h.innerHTML='',3200);}
+
+/* ---------- Render & routing ---------- */
+const viewEl=document.getElementById('view');
+function render(){renderNav();viewEl.innerHTML=V[state.view]();}
+function route(){const h=location.hash.slice(1);state.view=VIEWS.some(v=>v[0]===h)?h:'dashboard';render();window.scrollTo(0,0);document.getElementById('side').classList.remove('open');}
+window.addEventListener('hashchange',route);
+
+/* ---------- Events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-close],[data-wo],[data-asset],[data-toast],[data-action],[data-wo-status],[data-wo-mode],[data-asset-status],[data-loc],[data-reorder],[data-people],[data-admin],[data-wo-done],[data-gr]');
+  if(!t)return;
+  if(t.hasAttribute('data-close')){closeOverlay();return;}
+  if(t.dataset.gr){const [k,id]=t.dataset.gr.split('|');hideResults();if(k==='wo')openWo(id);else if(k==='asset')openAsset(id);else{state.inv.q=id;location.hash='inventory';if(state.view==='inventory')render();}return;}
+  if(t.dataset.woDone){const w=wos.find(x=>x.id===t.dataset.woDone);w.status='Done';w.closed='2026-11-29';delete w.hold;state.checks[w.id]=CHECKS[w.type].map(()=>true);render();openWo(w.id);toast(`${w.id} marked complete`);return;}
+  if(t.dataset.wo){openWo(t.dataset.wo);return;}
+  if(t.dataset.asset&&t.tagName!=='SELECT'){openAsset(t.dataset.asset);return;}
+  if(t.dataset.action==='new-wo'){openNewWo(t.dataset.for);return;}
+  if(t.dataset.action==='invite'){openInvite();return;}
+  if(t.dataset.action==='wo-clear'){Object.assign(state.wo,{status:'All',q:'',pri:'all',type:'all'});render();return;}
+  if(t.dataset.woStatus){state.wo.status=t.dataset.woStatus;render();return;}
+  if(t.dataset.woMode){state.wo.mode=t.dataset.woMode;try{localStorage.setItem('wl-wo-mode',state.wo.mode);}catch(e){}render();return;}
+  if(t.dataset.assetStatus){state.asset.status=state.asset.status===t.dataset.assetStatus?'all':t.dataset.assetStatus;render();return;}
+  if(t.dataset.loc){state.loc=t.dataset.loc;render();return;}
+  if(t.dataset.people){state.people=t.dataset.people;render();return;}
+  if(t.dataset.admin){state.adminTab=t.dataset.admin;render();return;}
+  if(t.dataset.reorder){const p=parts.find(x=>x.sku===t.dataset.reorder);state.prs=(state.prs??3)+1;toast(`Purchase request PR-3${300+state.prs} created: ${p.max-p.on} × ${p.name}`);t.disabled=true;t.textContent='Requested';const pc=document.getElementById('pr-count');if(pc)pc.textContent=state.prs;return;}
+  if(t.dataset.toast){toast(t.dataset.toast);}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(overlay.innerHTML)closeOverlay();hideResults();}
+  if(e.key==='Enter'&&e.target.matches('tr[data-wo]'))openWo(e.target.dataset.wo);
+  if(e.key==='Enter'&&e.target.matches('tr[data-asset]'))openAsset(e.target.dataset.asset);
+  if(e.key==='/'&&!e.target.matches('input,textarea,select')){e.preventDefault();document.getElementById('gsearch').focus();}
+});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='wo-q'){state.wo.q=e.target.value;const r=document.getElementById('wo-results');const l=filteredWos();r.innerHTML=state.wo.mode==='board'?woBoard(l):`<section class="panel">${woRows(l)}</section>`;}
+  if(id==='asset-q'){state.asset.q=e.target.value;document.getElementById('asset-results').innerHTML=assetRows();}
+  if(id==='inv-q'){state.inv.q=e.target.value;document.getElementById('inv-results').innerHTML=invRows();}
+  if(id==='gsearch')showResults(e.target.value);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='wo-pri'){state.wo.pri=t.value;render();}
+  if(t.id==='wo-type'){state.wo.type=t.value;render();}
+  if(t.id==='asset-crit'){state.asset.crit=t.value;render();}
+  if(t.id==='inv-low'){state.inv.low=t.checked;document.getElementById('inv-results').innerHTML=invRows();}
+  if(t.dataset.role){const u=U(t.dataset.role);u.role=t.value;toast(`${u.name} is now ${t.value}`);}
+  if(t.dataset.woSet){const w=wos.find(x=>x.id===t.dataset.woSet);w.status=t.value;if(t.value==='Done')w.closed='2026-11-29';if(t.value!=='On hold')delete w.hold;else w.hold=w.hold||'Waiting on parts';render();openWo(w.id);toast(`${w.id} moved to ${t.value}`);}
+  if(t.dataset.ck){const arr=state.checks[t.dataset.ck];arr[+t.dataset.i]=t.checked;document.getElementById('ck-count').textContent=`${arr.filter(Boolean).length} of ${arr.length} done`;}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='newWoForm'){
+    const g=id=>document.getElementById(id).value, asset=g('nw-asset')||null;
+    const w={id:'WO-'+nextWoNum(),title:g('nw-title').trim(),asset,loc:asset?A(asset).loc:'L2',pri:g('nw-pri'),status:'Open',type:g('nw-type'),who:g('nw-who'),due:g('nw-due')||'2026-12-04',est:+g('nw-est')||1,created:'2026-11-29',proj:null};
+    wos.unshift(w);closeOverlay();if(state.view==='work-orders')Object.assign(state.wo,{status:'Active',q:'',pri:'all',type:'all'});render();toast(`${w.id} created and assigned to ${U(w.who).name}`);
+  }
+  if(e.target.id==='inviteForm'){const n=document.getElementById('iv-email').value.split(/[\s,;]+/).filter(Boolean).length;closeOverlay();toast(`${n} invite${n===1?'':'s'} sent`);}
+});
+
+/* Global search */
+const gres=document.getElementById('gresults');
+function hideResults(){gres.hidden=true;}
+function showResults(q){
+  q=q.trim().toLowerCase();if(q.length<2){hideResults();return;}
+  const r=[...wos.filter(w=>(w.id+' '+w.title).toLowerCase().includes(q)).slice(0,5).map(w=>['wo',w.id,'Work order',w.title,w.id]),
+   ...assets.filter(a=>(a.id+' '+a.name).toLowerCase().includes(q)).slice(0,4).map(a=>['asset',a.id,'Asset',a.name,a.id]),
+   ...parts.filter(p=>(p.sku+' '+p.name).toLowerCase().includes(q)).slice(0,4).map(p=>['part',p.sku,'Part',p.name,p.sku])];
+  gres.innerHTML=r.length?r.map(x=>`<button type="button" data-gr="${x[0]}|${x[1]}"><span class="kind">${x[2]}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x[3])}</span><span class="mono faint" style="font-size:12px">${x[4]}</span></button>`).join(''):`<div class="muted" style="padding:10px">No matches for “${esc(q)}”</div>`;
+  gres.hidden=false;
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideResults();});
+document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('side').classList.toggle('open'));
+
+route();
+})();
+</script>
+
+</body>
+</html>
