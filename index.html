@@ -340,6 +340,37 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 
 .empty{padding:40px 16px;text-align:center;color:var(--muted)}
 
+/* Location form */
+.kind-pick{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.kind-pick legend{padding:0;margin-bottom:6px}
+.kind-pick label{position:relative;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--r);cursor:pointer;background:var(--surface)}
+.kind-pick label:hover{border-color:var(--muted)}
+.kind-pick input{position:absolute;opacity:0;pointer-events:none}
+.kind-pick label:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.kind-pick label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.kind-pick .kp-ico{color:var(--muted);display:flex}
+.kind-pick label:has(input:checked) .kp-ico{color:var(--accent)}
+.kind-pick .help{line-height:1.3}
+.crumb-prev{padding:9px 11px;background:var(--surface-2);border-radius:var(--r);font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.crumb-prev b{color:var(--fg);font-weight:600}
+.field.err .input{border-color:var(--crit)}
+.field.err .input:focus{box-shadow:0 0 0 3px var(--crit-soft)}
+.err-msg{font-size:12px;color:var(--crit);font-weight:500}
+#lf-code{text-transform:uppercase}
+#lf-code::placeholder{text-transform:none}
+.photo-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;border:1.5px dashed var(--line-strong);border-radius:var(--r);cursor:pointer;color:var(--muted);text-align:center}
+.photo-empty:hover{border-color:var(--accent);color:var(--fg)}
+.photo-drop img{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:var(--r);margin-bottom:8px}
+.danger{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line-strong);border-radius:var(--r)}
+.danger.confirm{border-color:var(--crit);background:var(--crit-soft)}
+.btn.danger-btn{color:var(--crit);border-color:var(--crit)}
+.btn.danger-solid{background:var(--crit);border-color:var(--crit);color:var(--surface)}
+.loc-photo{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:var(--r)}
+.note{padding:10px 12px;background:var(--surface-2);border-radius:var(--r)}
+.note p{margin:4px 0 0}
+.kv.kv3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.kind-pick{grid-template-columns:minmax(0,1fr)}.kv.kv3{grid-template-columns:minmax(0,1fr)}}
+
 @media (max-width:1180px){
   .g-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
   .g-dash{grid-template-columns:minmax(0,1fr)}
@@ -450,22 +481,22 @@ const users=[
  {id:'u14',name:'Hannah Cole',title:'Production Supervisor',role:'Requester',team:null,email:'h.cole@northgatefoods.example',status:'Invited',last:'—'}
 ];
 const locations=[
- {id:'L1',name:'Riverside Plant',kind:'site',parent:null,addr:'4100 Riverside Pkwy, Columbus, OH'},
+ {id:'L1',name:'Riverside Plant',kind:'site',parent:null,addr:'4100 Riverside Pkwy, Columbus, OH',code:'RIV',notes:'Main gate is staffed 24/7. Contractors sign in at the gate house and collect a visitor badge.',lat:'39.9612',lng:'-82.9988'},
  {id:'L2',name:'Building A · Production',kind:'bldg',parent:'L1'},
  {id:'L3',name:'Line 1 · Bottling',kind:'area',parent:'L2'},
  {id:'L4',name:'Line 2 · Canning',kind:'area',parent:'L2'},
  {id:'L5',name:'Mix Room',kind:'area',parent:'L2'},
  {id:'L6',name:'Building B · Utilities',kind:'bldg',parent:'L1'},
- {id:'L7',name:'Boiler Room',kind:'area',parent:'L6'},
+ {id:'L7',name:'Boiler Room',kind:'area',parent:'L6',code:'BLR',team:'t1',notes:'Confined-space permit required for boiler entry. Rental boiler B-2 is parked outside the east wall during the shutdown.',qr:false},
  {id:'L8',name:'Compressor Room',kind:'area',parent:'L6'},
- {id:'L9',name:'Engine Room (NH₃)',kind:'area',parent:'L6'},
+ {id:'L9',name:'Engine Room (NH₃)',kind:'area',parent:'L6',code:'ENG',team:'t4',notes:'Ammonia machinery room. Two-person rule and SCBA on entry during alarms. Emergency shutoff is outside the north door.',qr:false},
  {id:'L10',name:'Warehouse & Shipping',kind:'bldg',parent:'L1'},
  {id:'L11',name:'Dock Doors 1–8',kind:'area',parent:'L10'},
  {id:'L12',name:'Storeroom',kind:'area',parent:'L10'},
  {id:'L13',name:'Fleet Yard',kind:'area',parent:'L1'},
  {id:'L14',name:'Eastport Distribution Center',kind:'site',parent:null,addr:'88 Harbor Rd, Toledo, OH'},
- {id:'L15',name:'Cold Storage',kind:'area',parent:'L14'},
- {id:'L16',name:'Office & Breakroom',kind:'area',parent:'L14'}
+ {id:'L15',name:'Cold Storage',kind:'area',parent:'L14',code:'COLD',team:'t4',notes:'Held at −20 °F. Freezer suit required for stays over 15 minutes.'},
+ {id:'L16',name:'Office & Breakroom',kind:'area',parent:'L14',status:'Closed for season',notes:'Under renovation until spring. Use the Cold Storage office instead.'}
 ];
 const assets=[
  {id:'A-1001',name:'Rotary Filler RF-40',cat:'Filling',loc:'L3',crit:'A',status:'Running',make:'Kessler RF-40',serial:'KF40-18822',installed:'2019-03-11',meter:18420,unit:'h',lastPM:'2026-10-28',nextPM:'2026-11-27',mtbf:412},
@@ -709,17 +740,22 @@ V.assets=()=>{
 V.locations=()=>{
   const tree=(parent,depth)=>locations.filter(l=>l.parent===parent).map(l=>{
     const n=assets.filter(a=>descendants(l.id).includes(a.loc)).length;
-    return `<button type="button" data-loc="${l.id}" aria-current="${state.loc===l.id}" style="padding-left:${8+depth*18}px"><span class="kind-ico">${ico(l.kind,15)}</span><span>${esc(l.name)}</span><span class="ct">${n}</span></button>`+tree(l.id,depth+1);}).join('');
+    return `<button type="button" data-loc="${l.id}" aria-current="${state.loc===l.id}" style="padding-left:${8+depth*18}px"><span class="kind-ico">${ico(l.kind,15)}</span><span>${esc(l.name)}</span>${l.status&&l.status!=='Active'?`<span class="tag" style="font-size:10.5px">${l.status==='Inactive'?'Inactive':'Closed'}</span>`:''}<span class="ct">${n}</span></button>`+tree(l.id,depth+1);}).join('');
   const l=L(state.loc),ids=descendants(l.id),here=assets.filter(a=>ids.includes(a.loc)),lw=openWos().filter(w=>ids.includes(w.loc)),kids=locations.filter(x=>x.parent===l.id);
-  const site=(()=>{let x=l;while(x.parent)x=L(x.parent);return x;})();
-  return `<div class="page-head"><div><h1>Locations</h1><p>2 sites · ${locations.length-2} buildings and areas</p></div><div class="actions"><button class="btn primary" type="button" data-toast="Location form isn't wired up in this prototype">${ico('plus',15,2.4)}Add location</button></div></div>
+  const site=siteOf(l.id),lst=l.status||'Active';
+  return `<div class="page-head"><div><h1>Locations</h1><p>${locations.filter(x=>x.kind==='site').length} sites · ${locations.filter(x=>x.kind!=='site').length} buildings and areas</p></div><div class="actions"><button class="btn primary" type="button" data-action="new-loc">${ico('plus',15,2.4)}Add location</button></div></div>
   <div class="loc-layout">
    <section class="panel"><div class="panel-h"><h2>Hierarchy</h2><span class="end sub">Assets</span></div><div class="tree">${tree(null,0)}</div></section>
    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
     <section class="panel"><div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
-     <div class="faint" style="font-size:12.5px">${locPath(l.id).map(esc).join(' › ')}</div>
-     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="brand-mark" style="width:42px;height:42px;background:var(--data-soft);color:var(--data)">${ico(l.kind,22)}</span><div><h2 style="font-family:var(--f-display);font-size:24px;margin:0;font-weight:600">${esc(l.name)}</h2><div class="muted">${{site:'Site',bldg:'Building',area:'Area'}[l.kind]} · ${esc(site.addr)}</div></div>
+     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="faint" style="font-size:12.5px;flex:1;min-width:0">${locPath(l.id).map(esc).join(' › ')}</div>
+      <button class="btn sm" type="button" data-action="add-subloc" data-for="${l.id}">${ico('plus',13,2.4)}Add sub-location</button><button class="btn sm" type="button" data-action="edit-loc" data-for="${l.id}">Edit location</button></div>
+     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="brand-mark" style="width:42px;height:42px;background:var(--data-soft);color:var(--data)">${ico(l.kind,22)}</span><div style="min-width:0"><h2 style="font-family:var(--f-display);font-size:24px;margin:0;font-weight:600">${esc(l.name)}</h2>
+      <div class="muted" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${KIND_NAME[l.kind]}${l.code?` <span class="tag mono">${esc(l.code)}</span>`:''}${lst!=='Active'?` <span class="pill ${LOC_ST[lst]}">${lst}</span>`:''}<span>${esc(site.addr||'No address on file')}</span></div></div>
      <div style="margin-left:auto" class="stat-row"><div><b>${here.length}</b><span>Assets</span></div><div><b>${lw.length}</b><span>Open WOs</span></div><div><b>${here.filter(a=>a.status==='Down').length}</b><span>Down</span></div></div></div>
+     ${l.photo?`<img class="loc-photo" src="${l.photo}" alt="Photo of ${esc(l.name)}">`:''}
+     ${l.notes?`<div class="note"><span class="lbl">Access notes</span><p>${esc(l.notes)}</p></div>`:''}
+     <dl class="kv kv3" style="margin:0"><div><dt>Responsible team</dt><dd>${l.team?esc(T(l.team).name):'<span class="faint">None</span>'}</dd></div><div><dt>Coordinates</dt><dd>${l.lat&&l.lng?`<span class="mono">${esc(l.lat)}, ${esc(l.lng)}</span>`:'<span class="faint">Not set</span>'}</dd></div><div><dt>QR problem reports</dt><dd>${l.qr===false?'Off':'On'}</dd></div></dl>
      ${kids.length?`<div class="chips">${kids.map(k=>`<button class="chip" type="button" data-loc="${k.id}">${ico(k.kind,13)} ${esc(k.name)}</button>`).join('')}</div>`:''}
     </div></section>
     <section class="panel"><div class="panel-h"><h2>Assets here</h2><span class="sub">${here.length}</span></div>
@@ -879,6 +915,92 @@ function openAsset(id){
    <div class="li" style="cursor:default"><span class="grow"><span class="t">Annual overhaul</span><span class="cell-sub">Every 12 months · planned shutdown</span></span><span class="tag">Mechanical</span></div></div></div>`;
   drawer(head,body,`<button class="btn" type="button" data-toast="Meter reading form isn't wired up in this prototype">Log meter reading</button><button class="btn primary" type="button" data-action="new-wo" data-for="${a.id}">Create work order</button>`);
 }
+/* ---------- Location form ---------- */
+const KIND_NAME={site:'Site',bldg:'Building',area:'Area'};
+const LOC_ST={'Active':'as-running','Closed for season':'st-hold','Inactive':'as-standby'};
+const siteOf=id=>{let x=L(id);while(x&&x.parent)x=L(x.parent);return x;};
+const kindFor=parent=>!parent?'site':L(parent).kind==='site'?'bldg':'area';
+let locDraft=null;
+function locOptions(exclude,selected){
+  const out=[];const walk=(parent,depth)=>locations.filter(l=>l.parent===parent).forEach(l=>{
+    if(exclude.includes(l.id))return; /* skips the location being edited and everything under it */
+    out.push(`<option value="${l.id}" ${l.id===selected?'selected':''}>${' '.repeat(depth)}${esc(l.name)}</option>`);walk(l.id,depth+1);});
+  walk(null,0);return out.join('');
+}
+function photoBox(){
+  return (locDraft.photo?`<img src="${locDraft.photo}" alt="Location photo preview"><div style="display:flex;gap:8px"><label class="btn sm" for="lf-photo">Replace photo</label><button class="btn sm ghost" type="button" data-action="loc-photo-remove">Remove</button></div>`
+   :`<label class="photo-empty" for="lf-photo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><b style="font-weight:500">Add a photo</b><span class="help">Helps new staff recognize the place. JPG or PNG, up to 5 MB.</span></label>`)
+   +'<input type="file" id="lf-photo" accept="image/*" hidden>';
+}
+function dangerBox(state_){
+  const l=L(locDraft.id);
+  if(state_==='ask'){
+    const kids=locations.filter(x=>x.parent===l.id).length,ast=assets.filter(a=>a.loc===l.id).length,ow=openWos().filter(w=>w.loc===l.id).length;
+    const why=[kids&&`${kids} sub-location${kids>1?'s':''}`,ast&&`${ast} asset${ast>1?'s':''}`,ow&&`${ow} open work order${ow>1?'s':''}`].filter(Boolean);
+    if(why.length)return `<div class="danger confirm" id="lf-danger"><div style="flex:1;min-width:200px"><b>Can't delete ${esc(l.name)} yet</b><div class="help" style="color:var(--fg)">It still has ${why.join(', ')}. Move or close those first, or set the status to Inactive to hide it.</div></div><button class="btn sm" type="button" data-action="loc-del-cancel">OK</button></div>`;
+    return `<div class="danger confirm" id="lf-danger"><div style="flex:1;min-width:200px"><b>Delete ${esc(l.name)}?</b><div class="help" style="color:var(--fg)">This can't be undone. Closed work orders keep the location name in their history.</div></div><div style="display:flex;gap:8px"><button class="btn sm" type="button" data-action="loc-del-cancel">Keep it</button><button class="btn sm danger-solid" type="button" data-action="loc-del-confirm">Delete location</button></div></div>`;
+  }
+  return `<div class="danger" id="lf-danger"><div style="flex:1;min-width:200px"><b>Delete location</b><div class="help">Only empty locations can be deleted. To keep history, set the status to Inactive instead.</div></div><button class="btn sm danger-btn" type="button" data-action="loc-del-ask">Delete…</button></div>`;
+}
+function openLocForm(mode,id,parentId){
+  const editing=mode==='edit';
+  const l=editing?L(id):{id:null,name:'',kind:kindFor(parentId),parent:parentId||null,addr:'',code:'',notes:'',team:'',status:'Active',lat:'',lng:'',qr:true,photo:null};
+  locDraft={id:l.id,photo:l.photo||null};
+  const kinds=[['site','Site','A property with its own address'],['bldg','Building','A structure on a site'],['area','Area','A room, line, campsite or zone']];
+  overlay.innerHTML=`<div class="scrim" data-close></div><form class="drawer" id="locForm" role="dialog" aria-modal="true" aria-labelledby="lft" novalidate>
+   <div class="dr-h"><div><div class="mono faint" style="font-size:12.5px">${editing?'Edit location · '+l.id:'New location'}</div><h2 id="lft">${editing?esc(l.name):'Add a location'}</h2></div><button class="icon-btn close" type="button" data-close aria-label="Close">${ico('x',16,2)}</button></div>
+   <div class="dr-b">
+    <fieldset class="kind-pick"><legend class="lbl">Location type</legend>${kinds.map(([k,n,h])=>`<label><input type="radio" name="lf-kind" value="${k}" ${l.kind===k?'checked':''}><span class="kp-ico">${ico(k,18)}</span><b style="font-weight:600">${n}</b><span class="help">${h}</span></label>`).join('')}</fieldset>
+    <div class="form-grid">
+     <div class="field full" id="f-name"><label for="lf-name">Name</label><input class="input" id="lf-name" value="${esc(l.name)}" placeholder="e.g. Waterfront, Dining Hall, Campsite 12" maxlength="80" autocomplete="off"><span class="err-msg" hidden></span></div>
+     <div class="field full" id="f-parent" ${l.kind==='site'?'hidden':''}><label for="lf-parent">Located inside</label><select class="input" id="lf-parent"><option value="">Choose a parent location…</option>${locOptions(editing?[l.id]:[],l.parent)}</select><span class="err-msg" hidden></span></div>
+     <div class="field full" id="f-addr" ${l.kind==='site'?'':'hidden'}><label for="lf-addr">Address</label><textarea class="input" id="lf-addr" rows="2" placeholder="Street, city, state, ZIP">${esc(l.addr||'')}</textarea><span class="err-msg" hidden></span></div>
+     <div class="field full"><span class="lbl">Preview</span><div class="crumb-prev" id="lf-crumbs" aria-live="polite"></div></div>
+     <div class="field"><label for="lf-code">Short code <span class="faint">(optional)</span></label><input class="input mono" id="lf-code" value="${esc(l.code||'')}" placeholder="WTRFRNT" maxlength="12" autocomplete="off"><span class="help">Printed on QR signs and asset tags</span></div>
+     <div class="field"><label for="lf-status">Status</label><select class="input" id="lf-status">${['Active','Closed for season','Inactive'].map(x=>`<option ${(l.status||'Active')===x?'selected':''}>${x}</option>`).join('')}</select><span class="help">Closed and inactive locations pause their PM schedules</span></div>
+     <div class="field"><label for="lf-team">Responsible team</label><select class="input" id="lf-team"><option value="">No team</option>${teams.map(t=>`<option value="${t.id}" ${l.team===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><span class="help">New requests here go to this team</span></div>
+     <div class="field" id="f-coords"><span class="lbl" id="lf-coords-l">Coordinates <span class="faint">(optional)</span></span><div style="display:flex;gap:8px"><input class="input mono" id="lf-lat" value="${esc(l.lat||'')}" placeholder="Latitude" inputmode="decimal" aria-labelledby="lf-coords-l"><input class="input mono" id="lf-lng" value="${esc(l.lng||'')}" placeholder="Longitude" inputmode="decimal" aria-label="Longitude"></div><span class="err-msg" hidden></span><span class="help">Used for the site map and directions</span></div>
+     <div class="field full"><label for="lf-notes">Access notes</label><textarea class="input" id="lf-notes" rows="3" placeholder="Keys, gate codes, permits, hazards, hours…">${esc(l.notes||'')}</textarea></div>
+     <div class="field full"><span class="lbl">Photo</span><div class="photo-drop" id="lf-photo-box">${photoBox()}</div></div>
+     <div class="full set-row" style="border:1px solid var(--line);border-radius:var(--r);padding:10px 12px"><div><div style="font-weight:500">Accept problem reports by QR code</div><div class="help">Anyone who scans this location's sign can report an issue without signing in.</div></div><input class="switch" type="checkbox" id="lf-qr" ${l.qr!==false?'checked':''} aria-label="Accept problem reports by QR code"></div>
+    </div>
+    ${editing?dangerBox():''}
+   </div>
+   <div class="dr-f"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">${editing?'Save changes':'Create location'}</button></div></form>`;
+  updateLocPreview();
+  document.getElementById('lf-name').focus();
+}
+function updateLocPreview(){
+  const kind=document.querySelector('input[name="lf-kind"]:checked').value,parent=document.getElementById('lf-parent').value;
+  document.getElementById('f-parent').hidden=kind==='site';
+  document.getElementById('f-addr').hidden=kind!=='site';
+  const name=document.getElementById('lf-name').value.trim()||'Untitled location';
+  const path=kind==='site'?[]:parent?locPath(parent):['Choose a parent'];
+  const addr=kind==='site'?'':parent?`Address from site: ${siteOf(parent).addr||'none on file'}`:'';
+  document.getElementById('lf-crumbs').innerHTML=`<span>${path.map(esc).join(' › ')}${path.length?' › ':''}<b>${esc(name)}</b> <span class="faint">(${KIND_NAME[kind]})</span></span>${addr?`<span class="faint" style="font-size:12px">${esc(addr)}</span>`:''}`;
+}
+function fieldError(fid,msg){const f=document.getElementById(fid);f.classList.add('err');const m=f.querySelector('.err-msg');m.textContent=msg;m.hidden=false;return f;}
+function saveLocForm(){
+  const g=id=>document.getElementById(id).value.trim();
+  document.querySelectorAll('#locForm .field.err').forEach(f=>{f.classList.remove('err');f.querySelector('.err-msg').hidden=true;});
+  const kind=document.querySelector('input[name="lf-kind"]:checked').value,name=g('lf-name'),parent=kind==='site'?null:(g('lf-parent')||null);
+  const errs=[];
+  if(!name)errs.push(fieldError('f-name','Enter a name for this location.'));
+  else{const clash=locations.find(x=>x.id!==locDraft.id&&x.parent===parent&&x.name.toLowerCase()===name.toLowerCase());
+    if(clash)errs.push(fieldError('f-name',parent?`${L(parent).name} already has a location called “${clash.name}”. Pick a different name.`:`There's already a site called “${clash.name}”.`));}
+  if(kind!=='site'&&!parent)errs.push(fieldError('f-parent','Choose where this location sits, or change the type to Site.'));
+  if(kind==='site'&&!g('lf-addr'))errs.push(fieldError('f-addr','Add the site address so contractors and new staff can find it.'));
+  const lat=g('lf-lat'),lng=g('lf-lng');
+  if(lat||lng){const a=+lat,b=+lng;if(!lat||!lng||isNaN(a)||isNaN(b)||Math.abs(a)>90||Math.abs(b)>180)errs.push(fieldError('f-coords','Enter latitude (−90 to 90) and longitude (−180 to 180), or leave both blank.'));}
+  if(errs.length){const i=errs[0].querySelector('.input');if(i)i.focus();return;}
+  const data={name,kind,parent,addr:kind==='site'?g('lf-addr'):undefined,code:g('lf-code').toUpperCase(),status:g('lf-status'),team:g('lf-team'),lat,lng,notes:g('lf-notes'),qr:document.getElementById('lf-qr').checked,photo:locDraft.photo};
+  let id=locDraft.id;
+  if(id){Object.assign(L(id),data);}
+  else{id='L'+(Math.max(...locations.map(x=>+x.id.slice(1)))+1);locations.push({id,...data});}
+  closeOverlay();state.loc=id;
+  if(state.view!=='locations')location.hash='locations';else render();
+  toast(locDraft.id?`Saved changes to ${name}`:`${name} added to ${parent?L(parent).name:'your sites'}`);
+}
 function nextWoNum(){return Math.max(...wos.map(w=>+w.id.slice(3)))+1;}
 function openNewWo(assetId){
   overlay.innerHTML=`<div class="scrim" data-close></div><form class="modal" id="newWoForm" role="dialog" aria-modal="true" aria-labelledby="nwt">
@@ -926,6 +1048,13 @@ document.addEventListener('click',e=>{
   if(t.dataset.asset&&t.tagName!=='SELECT'){openAsset(t.dataset.asset);return;}
   if(t.dataset.action==='new-wo'){openNewWo(t.dataset.for);return;}
   if(t.dataset.action==='invite'){openInvite();return;}
+  if(t.dataset.action==='new-loc'){openLocForm('new',null,state.loc);return;}
+  if(t.dataset.action==='add-subloc'){openLocForm('new',null,t.dataset.for);return;}
+  if(t.dataset.action==='edit-loc'){openLocForm('edit',t.dataset.for);return;}
+  if(t.dataset.action==='loc-photo-remove'){locDraft.photo=null;document.getElementById('lf-photo-box').innerHTML=photoBox();return;}
+  if(t.dataset.action==='loc-del-ask'){document.getElementById('lf-danger').outerHTML=dangerBox('ask');return;}
+  if(t.dataset.action==='loc-del-cancel'){document.getElementById('lf-danger').outerHTML=dangerBox();return;}
+  if(t.dataset.action==='loc-del-confirm'){const l=L(locDraft.id);locations.splice(locations.indexOf(l),1);state.loc=l.parent||locations.find(x=>!x.parent).id;closeOverlay();render();toast(`Deleted ${l.name}`);return;}
   if(t.dataset.action==='wo-clear'){Object.assign(state.wo,{status:'All',q:'',pri:'all',type:'all'});render();return;}
   if(t.dataset.woStatus){state.wo.status=t.dataset.woStatus;render();return;}
   if(t.dataset.woMode){state.wo.mode=t.dataset.woMode;try{localStorage.setItem('wl-wo-mode',state.wo.mode);}catch(e){}render();return;}
@@ -948,6 +1077,7 @@ document.addEventListener('input',e=>{
   if(id==='asset-q'){state.asset.q=e.target.value;document.getElementById('asset-results').innerHTML=assetRows();}
   if(id==='inv-q'){state.inv.q=e.target.value;document.getElementById('inv-results').innerHTML=invRows();}
   if(id==='gsearch')showResults(e.target.value);
+  if(e.target.closest('#locForm')){const f=e.target.closest('.field');if(f&&f.classList.contains('err')){f.classList.remove('err');f.querySelector('.err-msg').hidden=true;}if(id==='lf-name')updateLocPreview();}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -955,6 +1085,11 @@ document.addEventListener('change',e=>{
   if(t.id==='wo-type'){state.wo.type=t.value;render();}
   if(t.id==='asset-crit'){state.asset.crit=t.value;render();}
   if(t.id==='inv-low'){state.inv.low=t.checked;document.getElementById('inv-results').innerHTML=invRows();}
+  if(t.name==='lf-kind'||t.id==='lf-parent'){updateLocPreview();const f=t.closest('.field');if(f){f.classList.remove('err');f.querySelector('.err-msg').hidden=true;}}
+  if(t.id==='lf-photo'&&t.files[0]){const file=t.files[0];
+    if(!file.type.startsWith('image/')){toast('That file isn’t an image. Choose a JPG or PNG.');return;}
+    if(file.size>5*1024*1024){toast('That photo is over 5 MB. Choose a smaller one.');return;}
+    const r=new FileReader();r.onload=()=>{locDraft.photo=r.result;document.getElementById('lf-photo-box').innerHTML=photoBox();};r.readAsDataURL(file);}
   if(t.dataset.role){const u=U(t.dataset.role);u.role=t.value;toast(`${u.name} is now ${t.value}`);}
   if(t.dataset.woSet){const w=wos.find(x=>x.id===t.dataset.woSet);w.status=t.value;if(t.value==='Done')w.closed='2026-11-29';if(t.value!=='On hold')delete w.hold;else w.hold=w.hold||'Waiting on parts';render();openWo(w.id);toast(`${w.id} moved to ${t.value}`);}
   if(t.dataset.ck){const arr=state.checks[t.dataset.ck];arr[+t.dataset.i]=t.checked;document.getElementById('ck-count').textContent=`${arr.filter(Boolean).length} of ${arr.length} done`;}
@@ -966,6 +1101,7 @@ document.addEventListener('submit',e=>{
     const w={id:'WO-'+nextWoNum(),title:g('nw-title').trim(),asset,loc:asset?A(asset).loc:'L2',pri:g('nw-pri'),status:'Open',type:g('nw-type'),who:g('nw-who'),due:g('nw-due')||'2026-12-04',est:+g('nw-est')||1,created:'2026-11-29',proj:null};
     wos.unshift(w);closeOverlay();if(state.view==='work-orders')Object.assign(state.wo,{status:'Active',q:'',pri:'all',type:'all'});render();toast(`${w.id} created and assigned to ${U(w.who).name}`);
   }
+  if(e.target.id==='locForm'){saveLocForm();return;}
   if(e.target.id==='inviteForm'){const n=document.getElementById('iv-email').value.split(/[\s,;]+/).filter(Boolean).length;closeOverlay();toast(`${n} invite${n===1?'':'s'} sent`);}
 });
 
